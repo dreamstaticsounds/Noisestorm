@@ -1,0 +1,17 @@
+{
+  "name": "Noisestorm",
+  "manufacturer": "Dream Static Sounds",
+  "version": "1.1.28",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "NsTb",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/noisestorm-arm32.so",
+  "file64": "VST/noisestorm-arm64.so",
+  "description": "Noisestorm rebuilt on the MPC Plugin SDK: a 3-layer noise instrument with noisetables, per-layer filters/envelopes/LFOs, an 8-slot modulation matrix and the Synthdrums FX chain. Fork of Dream Static Sounds' Noisestorm 1.1.0.",
+  "author": "Dream Static Sounds",
+  "url": "",
+  "license": "MIT"
+}

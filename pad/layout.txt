@@ -1,0 +1,12 @@
+# Noisestorm's X/Y pad: one line, "pad x y w h" -- the pad's rectangle on the 1280x628
+# plugin page, in page pixels (0,0 = the plugin area's top-left; layout y = page y + 86).
+#
+# The page is the pad apart from one band: page y 0..74 is where the two value readouts and
+# RESET sit (layout y 100..160), so the pad starts at 84 and runs to three of the page's edges.
+# It stops at y 626 rather than 628 purely to leave the page's bottom-right 2x2 marker pixels
+# (626,627) uncovered -- the pad finds this page by reading them out of MPC's framebuffer, so
+# this is belt and braces, but it costs 2 px and removes any doubt.
+#
+# w need not equal h (src/xyz_pad.c normalises each axis by its own size); GRID_OX/OY there are
+# the picture's centre, so the origin lands in the middle of this rectangle whichever it is.
+pad 0 84 1280 542

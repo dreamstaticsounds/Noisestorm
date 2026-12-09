@@ -1,0 +1,10 @@
+/* Noisestorm's own stylesheet for the browser-rendered artwork (layout `art_css=skin.css`,
+   loaded after third_party/mpc-vst-plugins/tools/html_art/default.css).  Only colours and
+   effects live here -- geometry comes from tools/gen_layout.py and must not change. */
+
+:root {
+  /* the white highlight over buttons, segments and knob faces (default.css ships 0.10).
+     The LAYER EDIT buttons are flat-filled `boxbtn`s that had no sheen at all before 1.1,
+     and on the layers' light inks 0.10 was invisible, so the sheen reads here instead. */
+  --sheen: 0.26;
+}

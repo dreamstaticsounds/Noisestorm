@@ -1,0 +1,1873 @@
+{
+  "kit": "violet",
+  "pages": [
+    {
+      "name": "MAIN",
+      "controls": [
+        {
+          "param": "Layer",
+          "widget": "switch"
+        },
+        {
+          "param": "MIX VOL 1",
+          "widget": "fader"
+        },
+        {
+          "param": "MIX VOL 2",
+          "widget": "fader"
+        },
+        {
+          "param": "MIX VOL 3",
+          "widget": "fader"
+        },
+        {
+          "param": "MIX PAN 1",
+          "widget": "fader",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "MIX PAN 2",
+          "widget": "fader",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "MIX PAN 3",
+          "widget": "fader",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "MASTER HIGH FREQ",
+          "widget": "knob"
+        },
+        {
+          "param": "MASTER HIGH GAIN",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "MASTER HIGH Q",
+          "widget": "knob"
+        },
+        {
+          "param": "MASTER EQ FREQ",
+          "widget": "knob"
+        },
+        {
+          "param": "MASTER EQ GAIN",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "MASTER EQ Q",
+          "widget": "knob"
+        },
+        {
+          "param": "MASTER LOW FREQ",
+          "widget": "knob"
+        },
+        {
+          "param": "MASTER LOW GAIN",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "MASTER LOW Q",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "MAIN2",
+      "controls": [
+        {
+          "param": "MASTER VOL",
+          "widget": "fader"
+        },
+        {
+          "param": "MASTER PAN",
+          "widget": "fader",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "X",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Y",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Old Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "XY Reset",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "STORM",
+          "widget": "fader"
+        }
+      ]
+    },
+    {
+      "name": "L1 NOISE",
+      "controls": [
+        {
+          "param": "NOISE POS (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "NOISETABLE (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "FOLD L (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "SYMMETRY L (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "FOLD R (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "SYMMETRY R (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "STR L (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "STRETCH SYM L (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "STR R (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "STRETCH SYM R (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "PORTAMENTO (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "INIT (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "Mono (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "COPY (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "PASTE (L1)",
+          "widget": "knob"
+        },
+        "empty"
+      ]
+    },
+    {
+      "name": "L1 ENV",
+      "controls": [
+        {
+          "param": "AMP ATTACK (L1)",
+          "widget": "fader"
+        },
+        {
+          "param": "AMP DECAY (L1)",
+          "widget": "fader"
+        },
+        {
+          "param": "AMP SUSTAIN (L1)",
+          "widget": "fader"
+        },
+        {
+          "param": "AMP RELEASE (L1)",
+          "widget": "fader"
+        },
+        {
+          "param": "ENV 2 ATTACK (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 2 DECAY (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 2 SUSTAIN (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 2 RELEASE (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 3 ATTACK (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 3 DECAY (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 3 SUSTAIN (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 3 RELEASE (L1)",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "L1 FLT",
+      "controls": [
+        {
+          "param": "FILTER MODE (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "CUTOFF (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "RESONANCE (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "FILTER 2 MODE (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "CUTOFF 2 (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "RES 2 (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 2 AMT (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "MIDI CH (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        }
+      ]
+    },
+    {
+      "name": "L1 LFO",
+      "controls": [
+        {
+          "param": "LFO 1 Rate (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 1 Depth (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 1 Offset (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "LFO 1 Shape (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sync 1 (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "Retrig 1 (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 1 Div (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "LFO 2 Rate (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 2 Depth (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 2 Offset (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "LFO 2 Shape (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sync 2 (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "Retrig 2 (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 2 Div (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "LFO 3 Rate (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 3 Depth (L1)",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "L1 LFO2",
+      "controls": [
+        {
+          "param": "LFO 3 Offset (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "LFO 3 Shape (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sync 3 (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "Retrig 3 (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 3 Div (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "LFO 4 Rate (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 4 Depth (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 4 Offset (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "LFO 4 Shape (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sync 4 (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "Retrig 4 (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 4 Div (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "LFO 1 Delay (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 2 Delay (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 3 Delay (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 4 Delay (L1)",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "L1 MTX",
+      "controls": [
+        {
+          "param": "SRC 1 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 1 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 1 AMT (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 2 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 2 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 2 AMT (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 3 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 3 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 3 AMT (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 4 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 4 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 4 AMT (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 5 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 5 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 5 AMT (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 6 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        }
+      ]
+    },
+    {
+      "name": "L1 MTX2",
+      "controls": [
+        {
+          "param": "DST 6 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 6 AMT (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 7 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 7 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 7 AMT (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 8 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 8 (L1)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 8 AMT (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        }
+      ]
+    },
+    {
+      "name": "L1 FX",
+      "controls": [
+        {
+          "param": "DIST DRIVE (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "DIST TONE (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "CRUSH (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "CRUSH MIX (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "RING MOD (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "RING MIX (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "P SHIFT (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "PSH MIX (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "COMB (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "COMB MIX (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "FREQSHIFT (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SHIFT LVL (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "DELAY DETUNE (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "DELAY L (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "DELAY R (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "DELAY L FB (L1)",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "L1 FX2",
+      "controls": [
+        {
+          "param": "DELAY R FB (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "DELAY WET (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "SYNC L (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "SYNC R (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "WIDTH (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "DIST MIX (L1)",
+          "widget": "knob"
+        },
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "L1 EQ",
+      "controls": [
+        {
+          "param": "EQ LOW FREQ (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "EQ LOW GAIN (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "EQ FREQ (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "EQ GAIN (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "EQ Q (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "EQ HIGH FREQ (L1)",
+          "widget": "knob"
+        },
+        {
+          "param": "EQ HIGH GAIN (L1)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        "empty"
+      ]
+    },
+    {
+      "name": "L2 NOISE",
+      "controls": [
+        {
+          "param": "NOISE POS (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "NOISETABLE (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "FOLD L (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "SYMMETRY L (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "FOLD R (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "SYMMETRY R (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "STR L (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "STRETCH SYM L (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "STR R (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "STRETCH SYM R (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "PORTAMENTO (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "INIT (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "Mono (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "COPY (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "PASTE (L2)",
+          "widget": "knob"
+        },
+        "empty"
+      ]
+    },
+    {
+      "name": "L2 ENV",
+      "controls": [
+        {
+          "param": "AMP ATTACK (L2)",
+          "widget": "fader"
+        },
+        {
+          "param": "AMP DECAY (L2)",
+          "widget": "fader"
+        },
+        {
+          "param": "AMP SUSTAIN (L2)",
+          "widget": "fader"
+        },
+        {
+          "param": "AMP RELEASE (L2)",
+          "widget": "fader"
+        },
+        {
+          "param": "ENV 2 ATTACK (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 2 DECAY (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 2 SUSTAIN (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 2 RELEASE (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 3 ATTACK (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 3 DECAY (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 3 SUSTAIN (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 3 RELEASE (L2)",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "L2 FLT",
+      "controls": [
+        {
+          "param": "FILTER MODE (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "CUTOFF (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "RESONANCE (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "FILTER 2 MODE (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "CUTOFF 2 (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "RES 2 (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 2 AMT (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "MIDI CH (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        }
+      ]
+    },
+    {
+      "name": "L2 LFO",
+      "controls": [
+        {
+          "param": "LFO 1 Rate (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 1 Depth (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 1 Offset (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "LFO 1 Shape (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sync 1 (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "Retrig 1 (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 1 Div (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "LFO 2 Rate (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 2 Depth (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 2 Offset (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "LFO 2 Shape (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sync 2 (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "Retrig 2 (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 2 Div (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "LFO 3 Rate (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 3 Depth (L2)",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "L2 LFO2",
+      "controls": [
+        {
+          "param": "LFO 3 Offset (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "LFO 3 Shape (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sync 3 (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "Retrig 3 (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 3 Div (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "LFO 4 Rate (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 4 Depth (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 4 Offset (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "LFO 4 Shape (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sync 4 (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "Retrig 4 (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 4 Div (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "LFO 1 Delay (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 2 Delay (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 3 Delay (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 4 Delay (L2)",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "L2 MTX",
+      "controls": [
+        {
+          "param": "SRC 1 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 1 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 1 AMT (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 2 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 2 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 2 AMT (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 3 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 3 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 3 AMT (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 4 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 4 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 4 AMT (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 5 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 5 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 5 AMT (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 6 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        }
+      ]
+    },
+    {
+      "name": "L2 MTX2",
+      "controls": [
+        {
+          "param": "DST 6 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 6 AMT (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 7 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 7 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 7 AMT (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 8 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 8 (L2)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 8 AMT (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        }
+      ]
+    },
+    {
+      "name": "L2 FX",
+      "controls": [
+        {
+          "param": "DIST DRIVE (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "DIST TONE (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "CRUSH (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "CRUSH MIX (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "RING MOD (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "RING MIX (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "P SHIFT (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "PSH MIX (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "COMB (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "COMB MIX (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "FREQSHIFT (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SHIFT LVL (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "DELAY DETUNE (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "DELAY L (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "DELAY R (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "DELAY L FB (L2)",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "L2 FX2",
+      "controls": [
+        {
+          "param": "DELAY R FB (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "DELAY WET (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "SYNC L (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "SYNC R (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "WIDTH (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "DIST MIX (L2)",
+          "widget": "knob"
+        },
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "L2 EQ",
+      "controls": [
+        {
+          "param": "EQ LOW FREQ (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "EQ LOW GAIN (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "EQ FREQ (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "EQ GAIN (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "EQ Q (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "EQ HIGH FREQ (L2)",
+          "widget": "knob"
+        },
+        {
+          "param": "EQ HIGH GAIN (L2)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        "empty"
+      ]
+    },
+    {
+      "name": "L3 NOISE",
+      "controls": [
+        {
+          "param": "NOISE POS (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "NOISETABLE (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "FOLD L (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "SYMMETRY L (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "FOLD R (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "SYMMETRY R (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "STR L (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "STRETCH SYM L (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "STR R (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "STRETCH SYM R (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "PORTAMENTO (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "INIT (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "Mono (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "COPY (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "PASTE (L3)",
+          "widget": "knob"
+        },
+        "empty"
+      ]
+    },
+    {
+      "name": "L3 ENV",
+      "controls": [
+        {
+          "param": "AMP ATTACK (L3)",
+          "widget": "fader"
+        },
+        {
+          "param": "AMP DECAY (L3)",
+          "widget": "fader"
+        },
+        {
+          "param": "AMP SUSTAIN (L3)",
+          "widget": "fader"
+        },
+        {
+          "param": "AMP RELEASE (L3)",
+          "widget": "fader"
+        },
+        {
+          "param": "ENV 2 ATTACK (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 2 DECAY (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 2 SUSTAIN (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 2 RELEASE (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 3 ATTACK (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 3 DECAY (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 3 SUSTAIN (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 3 RELEASE (L3)",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "L3 FLT",
+      "controls": [
+        {
+          "param": "FILTER MODE (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "CUTOFF (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "RESONANCE (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "FILTER 2 MODE (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "CUTOFF 2 (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "RES 2 (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "ENV 2 AMT (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "MIDI CH (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        }
+      ]
+    },
+    {
+      "name": "L3 LFO",
+      "controls": [
+        {
+          "param": "LFO 1 Rate (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 1 Depth (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 1 Offset (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "LFO 1 Shape (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sync 1 (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "Retrig 1 (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 1 Div (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "LFO 2 Rate (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 2 Depth (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 2 Offset (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "LFO 2 Shape (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sync 2 (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "Retrig 2 (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 2 Div (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "LFO 3 Rate (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 3 Depth (L3)",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "L3 LFO2",
+      "controls": [
+        {
+          "param": "LFO 3 Offset (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "LFO 3 Shape (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sync 3 (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "Retrig 3 (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 3 Div (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "LFO 4 Rate (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 4 Depth (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 4 Offset (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "LFO 4 Shape (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sync 4 (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "Retrig 4 (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 4 Div (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "LFO 1 Delay (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 2 Delay (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 3 Delay (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 4 Delay (L3)",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "L3 MTX",
+      "controls": [
+        {
+          "param": "SRC 1 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 1 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 1 AMT (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 2 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 2 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 2 AMT (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 3 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 3 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 3 AMT (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 4 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 4 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 4 AMT (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 5 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 5 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 5 AMT (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 6 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        }
+      ]
+    },
+    {
+      "name": "L3 MTX2",
+      "controls": [
+        {
+          "param": "DST 6 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 6 AMT (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 7 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 7 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 7 AMT (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SRC 8 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "DST 8 (L3)",
+          "widget": "slider",
+          "overlay": "menu"
+        },
+        {
+          "param": "SLOT 8 AMT (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        }
+      ]
+    },
+    {
+      "name": "L3 FX",
+      "controls": [
+        {
+          "param": "DIST DRIVE (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "DIST TONE (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "CRUSH (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "CRUSH MIX (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "RING MOD (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "RING MIX (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "P SHIFT (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "PSH MIX (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "COMB (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "COMB MIX (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "FREQSHIFT (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "SHIFT LVL (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "DELAY DETUNE (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "DELAY L (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "DELAY R (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "DELAY L FB (L3)",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "L3 FX2",
+      "controls": [
+        {
+          "param": "DELAY R FB (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "DELAY WET (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "SYNC L (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "SYNC R (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "WIDTH (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "DIST MIX (L3)",
+          "widget": "knob"
+        },
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "L3 EQ",
+      "controls": [
+        {
+          "param": "EQ LOW FREQ (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "EQ LOW GAIN (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "EQ FREQ (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "EQ GAIN (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "EQ Q (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "EQ HIGH FREQ (L3)",
+          "widget": "knob"
+        },
+        {
+          "param": "EQ HIGH GAIN (L3)",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        "empty"
+      ]
+    }
+  ],
+  "style": {
+    "background": "ff0d0f12",
+    "accent": "ff9a66d4",
+    "text": "fff2f4f6",
+    "muted": "ffa8b0ba"
+  }
+}

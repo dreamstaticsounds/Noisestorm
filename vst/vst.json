@@ -1,0 +1,29 @@
+{
+  "name": "Noisestorm",
+  "vendor": "Dream Static Sounds",
+  "uid": "NsTb",
+  "version": 1128,
+  "so": "noisestorm.so",
+  "params": "params.json",
+  "layout": "layout.conf",
+  "art": "html",
+  "skin_post": "skin_post.py",
+  "tile": "art/tile.png",
+  "targets": ["armv7", "aarch64"],
+  "defines": {
+    "PARAM_TEXT_MAX": 96,
+    "HAS_LFO_BPM": 1,
+    "LAYER_KEY": "\"layer\"",
+    "MODULE_SUBDIR": "\"noisetables\""
+  },
+  "build": {
+    "root": "..",
+    "sources": ["src/engine.c", "src/xyz_pad.c"],
+    "cflags": ["-Isrc/uapi", "-DNS_PAD"],
+    "cflags_arm": [
+      "-mcpu=cortex-a17",
+      "-mfpu=neon-vfpv4"
+    ],
+    "libs": ["-lm"]
+  }
+}
