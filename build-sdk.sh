@@ -43,6 +43,10 @@ if [ -d "$PROJ/Presets" ]; then
   cp "$PROJ/Presets/"*.xpl "$DEPLOY/Presets/"
 fi
 
+# ship a copy of the licence with the program: package.py zips everything in the
+# deploy folder and classic_zips.py copytree's it, so it rides along both paths.
+cp "$here/LICENSE" "$DEPLOY/LICENSE"
+
 # the gate: host_sim must PASS before anything goes near a device
 "$SDK/.sdk-tools/host_sim" "$PROJ/build/native/$SLUG.so" test
 
