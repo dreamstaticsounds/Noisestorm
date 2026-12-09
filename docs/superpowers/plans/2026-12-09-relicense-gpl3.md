@@ -14,7 +14,7 @@
 
 - **GPL-3.0-only** (not "or later"). `LICENSE` must be the verbatim GPL v3.0 text; `plugin.json` → `"license": "GPL-3.0"`.
 - **The three published assets are immutable in this work.** Their sizes must still be 46,392,769 / 46,230,750 / 46,233,897 bytes at the end, and no upload/replace call may be made.
-- **No README or sdk/README edits.** Content changes beyond the two license files are out of scope.
+- **No README or sdk/README *factual* edits** — the deferred corrections (`55` → `54`, the `plugin-meta.xml` claim at README:88, `next to the .so` at README:103) stay out of scope. The `sdk/README.md` **Licence** section *is* in scope (it declares this project's licence and the relicense falsifies it), as is `tools/classic_zips.py`'s `--license` flag. Beyond the four license files, content changes are out of scope. (This line originally forbade sdk/README edits outright, contradicting Task 1 — corrected after review.)
 - Notes must end up containing **54**, never `55-preset`; must scope `plugin-meta.xml` to the per-arch zips; must state the combined zip requires MPC OS 3.10.1+; must name `Content/noisetables/`; must carry a license line naming GPL-3.0-only for Noisestorm's own source with bundled third-party components keeping their own licenses.
 - Final state: `git status` empty, `origin/master` == `refs/tags/v1.1.28^{}` == local `HEAD`.
 
