@@ -207,7 +207,7 @@ Expected: exit 0, three uploads. If any fails, stop — do not proceed with a pa
 timeout 60 gh release view v1.1.28 --repo dreamstaticsounds/Noisestorm --json tagName,isDraft,isPrerelease,assets > /tmp/opencode/assets-after.json
 grep -o '"name":"[^"]*"' /tmp/opencode/assets-after.json
 grep -o '"size":[0-9]*' /tmp/opencode/assets-after.json
-grep -c '"name":' /tmp/opencode/assets-after.json
+grep -o '"name":' /tmp/opencode/assets-after.json | wc -l
 grep -q '"isDraft":false' /tmp/opencode/assets-after.json && grep -q '"isPrerelease":false' /tmp/opencode/assets-after.json && echo RELEASE_STILL_PUBLIC
 ```
 
@@ -251,16 +251,19 @@ grep -q "54-preset" /tmp/opencode/published-notes.md && ! grep -q "55-preset" /t
 
 Expected: `NOTES_CLAUSE_OK` and `NOTES_STILL_CORRECT`.
 
-- [ ] **Step 2: Re-point the tag and force-push it**
+- [ ] **Step 2: Re-point the tag, force-push it, and push `master`**
 
 ```bash
 git tag -f v1.1.28 -m "Noisestorm 1.1.28"
 git rev-parse v1.1.28^{commit}
 git rev-parse HEAD
 timeout 120 git push -f origin v1.1.28
+timeout 120 git push origin master
 ```
 
-Expected: tag and HEAD print the same SHA; `+ <old>...<new> v1.1.28 -> v1.1.28 (forced update)`, exit 0.
+Expected: tag and HEAD print the same SHA; `+ <old>...<new> v1.1.28 -> v1.1.28 (forced update)`, exit 0; then `master -> master`, exit 0.
+
+**The branch push is required, not optional.** Pushing only the tag leaves `origin/master` behind while the tag moves ahead — anyone pulling `master` then gets pre-change source. This plan originally omitted it and Step 3's four-way check is what caught it; corrected after review.
 
 - [ ] **Step 3: Prove local and remote agree everywhere**
 
@@ -282,4 +285,4 @@ bash /tmp/opencode/check-license.sh
 timeout 30 gh repo view dreamstaticsounds/Noisestorm --json visibility --jq .visibility
 ```
 
-Expected: empty status; six commits newest-first (`docs: ship-licence design and plan`, `Build: ship LICENSE …`, `docs: correct plan scope contradiction …`, `docs: relicense design and plan`, `License: MIT -> GPL-3.0-only`, `docs: release 1.1.28 design and plan`); `LICENSE_OK`; `PRIVATE`.
+Expected: empty status; **seven** commits newest-first (`docs: ship-licence design and plan`, `Build: ship LICENSE …`, `docs: correct plan scope contradiction …`, `docs: relicense design and plan`, `License: MIT -> GPL-3.0-only`, `docs: release 1.1.28 design and plan`, `Initial commit: Noisestorm 1.1.28 …`); `LICENSE_OK`; `PRIVATE`. *(This originally said six, omitting the Initial commit — corrected after review; count with `git rev-list --all --count`, not the length of `git log --oneline -6`.)*
