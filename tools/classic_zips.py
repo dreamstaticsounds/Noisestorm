@@ -107,7 +107,7 @@ def main():
                    "--version", version,
                    "--about", ABOUT,
                    "--user-data", "Content/noisetables",   # the user's own tables: kept on upgrade
-                   "--license", "MIT",
+                   "--license", "GPL-3.0",
                    "-o", DIST]
             print("== %s (%s)" % (arch, so_name))
             subprocess.run(cmd, check=True, cwd=ROOT)

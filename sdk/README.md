@@ -302,6 +302,7 @@ output loads in the plugin (`effSetChunk → 1`, all parameters intact).
 
 ## Licence
 
-MIT, like the original. Contains no Steinberg VST SDK code ("VST" is a trademark of Steinberg
-Media Technologies GmbH). Noisestorm is Dream Static Sounds'; its original X/Y pad derives
-from the Pseudo X/Y pad by L'Cronx (MIT) — not used by this build.
+GNU General Public License v3.0 only (see `LICENSE` in the repository root) — the original
+Noisestorm was MIT, this build is not. Contains no Steinberg VST SDK code ("VST" is a
+trademark of Steinberg Media Technologies GmbH). Noisestorm is Dream Static Sounds'; its
+original X/Y pad derives from the Pseudo X/Y pad by L'Cronx (MIT) — not used by this build.
