@@ -1,11 +1,11 @@
 # Noisestorm
 
-A 3-part multitimbral raw-file wavetable instrument for the MPC's internal VST host, for both
+A 3-part multitimbral raw-file noisetable synthesizer for the MPC's internal VST host, for both
 Gen 1 and Gen 2 devices.
 
 Drop any raw file into the plugin's `noisetables/` folder and play it as a noisetable (noise-
 wavetable). The file bytes are interpreted as unsigned 8-bit PCM centred on 127.5, split into 
-2048-sample frames, and the POSITION knob morphs between neighbouring frames. Anything noisy 
+2048-sample frames, and the POSITION knob morphs between neighboring frames. Anything noisy 
 (compressed audio, binary data, bitmaps...) becomes a gritty digital wavetable - a Noisestorm
 -style sound source.
 
