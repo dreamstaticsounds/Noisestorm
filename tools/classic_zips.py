@@ -96,6 +96,19 @@ def main():
             shutil.copytree(deploy, skin)
             shutil.rmtree(os.path.join(skin, "VST"))
 
+            # plugin.json still points into the VST/ folder we just dropped; the
+            # catalog's portable check requires the paths of the .so at the folder root
+            pj_path = os.path.join(skin, "plugin.json")
+            if os.path.exists(pj_path):
+                with open(pj_path, encoding="utf-8") as f:
+                    pj = json.load(f)
+                for k in ("file32", "file64"):
+                    if isinstance(pj.get(k), str):
+                        pj[k] = os.path.basename(pj[k])
+                with open(pj_path, "w", encoding="utf-8") as f:
+                    json.dump(pj, f, indent=2)
+                    f.write("\n")
+
             entry = os.path.join(stage, "entry-%s.xml" % arch)
             with open(entry, "w", encoding="utf-8") as f:
                 f.write(entry_tpl % so_name + "\n")
