@@ -156,3 +156,16 @@ whatever its state says. Each output gets `<PLUGIN file>` pointing at today's
 `<vendor> - VST - <name>/<so>` (the install root is kept as found; `--install-dir` overrides
 the whole path for presets that came from another device) and `version=` set to the version
 the state was written as.
+
+## License
+
+Noisestorm's own source code is licensed under the **GNU General Public License v3.0
+only** — see [`LICENSE`](LICENSE). It is distributed without any warranty, including any
+implied warranty of merchantability or fitness for a particular purpose.
+
+Components that are not Noisestorm's own code keep their own licenses:
+[`THIRD-PARTY.md`](THIRD-PARTY.md) names each one and says whether it ships in the
+compiled plugin or lives only in the source tree.
+
+Every release package carries copies of `LICENSE` and `THIRD-PARTY.md` next to
+`plugin.json`.

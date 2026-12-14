@@ -46,6 +46,9 @@ fi
 # ship a copy of the licence with the program: package.py zips everything in the
 # deploy folder and classic_zips.py copytree's it, so it rides along both paths.
 cp "$here/LICENSE" "$DEPLOY/LICENSE"
+# third-party notice: names every non-Noisestorm component and its licence, so each
+# package carries the attributions the MIT components require.
+cp "$here/THIRD-PARTY.md" "$DEPLOY/THIRD-PARTY.md"
 
 # the gate: host_sim must PASS before anything goes near a device
 "$SDK/.sdk-tools/host_sim" "$PROJ/build/native/$SLUG.so" test

@@ -44,3 +44,15 @@ Gen 2 device.
 Builds clean for both ARM targets; host simulator passes all 19 checks; 31/31 real presets
 convert and reload. **Not yet tested on hardware** — requires MPC OS 3.10.1 or later with
 Preferences → Enhancements → *Enable Enhancements* and *External Plugin Support*.
+
+## License
+
+This program is free software: you may redistribute it and/or modify it under the terms
+of the GNU General Public License as published by the Free Software Foundation, version 3
+(see `LICENSE` in this folder). This program is distributed without any warranty; without
+even the implied warranty of merchantability or fitness for a particular purpose. See the
+GNU General Public License for the details.
+
+Components that are not Noisestorm's own code keep their own licenses — `THIRD-PARTY.md`
+in this folder names each one. The complete source code for these binaries is in the
+public repository: <https://github.com/dreamstaticsounds/Noisestorm>.
