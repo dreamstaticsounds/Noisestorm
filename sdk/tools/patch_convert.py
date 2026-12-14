@@ -347,7 +347,7 @@ import time as _time
 
 SDK_NAME = "Noisestorm"
 SDK_VENDOR = "Dream Static Sounds"
-SDK_VERSION = "1.1.28"
+SDK_VERSION = "1.1.29"
 SDK_UID_HEX = "4e735462"                       # MPC_FOURCC('N','s','T','b'): Params.h's uniqueId,
                                                # what the device writes and matches presets by
 SDK_FOLDER = "%s - VST - %s" % (SDK_VENDOR, SDK_NAME)

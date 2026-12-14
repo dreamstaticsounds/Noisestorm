@@ -55,7 +55,7 @@ public:
         i.name         = "Noisestorm";
         i.vendor       = "Dream Static Sounds";
         i.uniqueId     = MPC_FOURCC('N', 's', 'T', 'b');   // == plugin.json "uid": "NsTb" (the original Noisestorm)
-        i.version      = 1128;                             // 1.1.28 -- tracks plugin.json
+        i.version      = 1129;                             // 1.1.29 -- tracks plugin.json
         i.isInstrument = true;
         i.numInputs    = 0;
         i.numOutputs   = 2;
