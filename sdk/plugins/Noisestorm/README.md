@@ -48,10 +48,10 @@ Preferences → Enhancements → *Enable Enhancements* and *External Plugin Supp
 ## License
 
 This program is free software: you may redistribute it and/or modify it under the terms
-of the GNU General Public License as published by the Free Software Foundation, version 3
-(see `LICENSE` in this folder). This program is distributed without any warranty; without
-even the implied warranty of merchantability or fitness for a particular purpose. See the
-GNU General Public License for the details.
+of the **GNU General Public License v3.0 only**, as published by the Free Software
+Foundation (see `LICENSE` in this folder). This program is distributed without any
+warranty; without even the implied warranty of merchantability or fitness for a
+particular purpose. See the GNU General Public License for the details.
 
 Components that are not Noisestorm's own code keep their own licenses — `THIRD-PARTY.md`
 in this folder names each one. The complete source code for these binaries is in the

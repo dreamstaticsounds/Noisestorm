@@ -300,7 +300,7 @@ output loads in the plugin (`effSetChunk → 1`, all parameters intact).
 * The original's overlay X/Y pad (`src/xyz_pad.c`) is untouched and still used by the
   original build; this port simply does not use it.
 
-## Licence
+## License
 
 GNU General Public License v3.0 only (see `LICENSE` in the repository root) — the original
 Noisestorm was MIT, this build is not. Contains no Steinberg VST SDK code ("VST" is a

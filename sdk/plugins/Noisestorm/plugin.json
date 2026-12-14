@@ -13,5 +13,5 @@
   "description": "Noisestorm rebuilt on the MPC Plugin SDK: a 3-layer noise instrument with noisetables, per-layer filters/envelopes/LFOs, an 8-slot modulation matrix and the Synthdrums FX chain. Fork of Dream Static Sounds' Noisestorm 1.1.0.",
   "author": "Dream Static Sounds",
   "url": "",
-  "license": "GPL-3.0"
+  "license": "GPL-3.0-only"
 }

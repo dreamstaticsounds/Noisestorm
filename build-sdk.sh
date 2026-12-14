@@ -43,10 +43,10 @@ if [ -d "$PROJ/Presets" ]; then
   cp "$PROJ/Presets/"*.xpl "$DEPLOY/Presets/"
 fi
 
-# ship a copy of the licence with the program: package.py zips everything in the
+# ship a copy of the license with the program: package.py zips everything in the
 # deploy folder and classic_zips.py copytree's it, so it rides along both paths.
 cp "$here/LICENSE" "$DEPLOY/LICENSE"
-# third-party notice: names every non-Noisestorm component and its licence, so each
+# third-party notice: names every non-Noisestorm component and its license, so each
 # package carries the attributions the MIT components require.
 cp "$here/THIRD-PARTY.md" "$DEPLOY/THIRD-PARTY.md"
 # ... and the MIT permission text itself, which MIT requires to accompany every copy.
