@@ -107,6 +107,7 @@ def main():
                    "--version", version,
                    "--about", ABOUT,
                    "--user-data", "Content/noisetables",   # the user's own tables: kept on upgrade
+                   "--repo", "dreamstaticsounds/Noisestorm",
                    "--license", "GPL-3.0-only",
                    "-o", DIST]
             print("== %s (%s)" % (arch, so_name))
