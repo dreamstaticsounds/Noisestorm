@@ -163,6 +163,16 @@ Noisestorm's own source code is licensed under the **GNU General Public License 
 only** — see [`LICENSE`](LICENSE). It is distributed without any warranty, including any
 implied warranty of merchantability or fitness for a particular purpose.
 
+The complete source of any released binary is this repository at the tag of the same
+version: every tag is listed under [tags](https://github.com/dreamstaticsounds/Noisestorm/tags)
+(for example [`v1.1.29`](https://github.com/dreamstaticsounds/Noisestorm/tree/v1.1.29)),
+and the build steps are under [Building](#building) above.
+
+The example noisetables bundled in `Content/noisetables/` (the four `.WAV` files) are
+original Dream Static Sounds audio, created for previous Dream Static Sounds MPC
+expansions and released with them; they ship with this plugin and may be redistributed
+with it.
+
 Components that are not Noisestorm's own code keep their own licenses:
 [`THIRD-PARTY.md`](THIRD-PARTY.md) names each one and says whether it ships in the
 compiled plugin or lives only in the source tree.

@@ -21,5 +21,12 @@ Good starting points:
 - compressed audio (bright, aliased digital teeth)
 - firmware blobs, log files (pure noise beds)
 
+Bundled examples
+----------------
+The four .WAV files this folder ships with - 48B.WAV, SY77 - Clang FM-060 C3.WAV,
+Weirdustrial 1 Decay Stage-072 C4.WAV and ZOOM0002_Tr1 [2021-09-24 182723].WAV - are
+original Dream Static Sounds audio, created for previous Dream Static Sounds MPC
+expansions and released with them. They may be redistributed with this plugin.
+
 This folder lives next to the plugin binary inside the plugin folder; keep it
 there (the installer preserves your files when upgrading).
