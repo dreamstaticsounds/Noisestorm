@@ -3,14 +3,10 @@
   "name": "Airwindows TapeDelay2",
   "author": "mmiroshnikov",
   "repo": "mmiroshnikov/mpc-airwindows",
+  "collection": "mpc-airwindows",
   "kind": "effect",
   "style": "delay",
-  "tags": [
-    "airwindows",
-    "delay",
-    "tape",
-    "flutter"
-  ],
+  "tags": ["airwindows", "tape", "flutter"],
   "license": "MIT",
   "summary": "Tape-style delay with flutter and a resonant filter in the repeats.",
   "screenshot": "https://raw.githubusercontent.com/mmiroshnikov/mpc-airwindows/main/docs/screenshots/TapeDelay2.jpg",

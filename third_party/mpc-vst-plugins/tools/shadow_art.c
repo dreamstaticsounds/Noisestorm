@@ -266,9 +266,9 @@ int main(void) {
             (void)scale;
         }
         else if (!strcmp(op, "seg") && (n == 8 || n == 9)) {
+            int x = atoi(a[1]), y = atoi(a[2]), w = atoi(a[3]), h = atoi(a[4]);
             /* a 9th field is the caption's px size (shadow_skin's enum tsize=): the default
              * 1.15 scale is the bitmap font at the same size the stylesheet's 14px gives. */
-            int x = atoi(a[1]), y = atoi(a[2]), w = atoi(a[3]), h = atoi(a[4]);
             float sc = n == 9 ? atof(a[8]) / 14.0f * 1.15f : 1.15f;
             fill_rect(x, y, w, h, HEX(a[5]));
             draw_text_c(x + w / 2, y + h / 2 - (int)(6 * sc), a[7], sc, HEX(a[6]));

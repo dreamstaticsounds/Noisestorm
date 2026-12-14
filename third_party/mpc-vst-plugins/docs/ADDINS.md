@@ -43,6 +43,11 @@ removes the addin later, and `sh /data/mpc-addins/<id>/install.sh -y -n -t /data
 in place, both without the release zip; `mpc-store.sh remove`/the desktop app use the former, and a device with no
 persistent `/etc` (below) needs the latter after every reboot.
 
+Files in `ADDIN_FILES` that are programs (an ELF binary or a `#!` script, by their first bytes, or already executable)
+are installed `755`, the rest `644`, so a command-line tool shipped beside the addin (Scale Mode's `padctl`) runs even
+after a copy through a FAT or exFAT card or stick, which keeps no file modes (2026-11-06, offline: `tools/test_addin.sh`;
+`release_addin.py` keeps the bit in the zip).
+
 Before anything changes, `install.sh` checks the `.so` on the device: it must be an ELF 32-bit little-endian ARM shared
 object, since anything else in `LD_PRELOAD` stops MPC from starting. The folder (`-t`, default
 `/data/mpc-addins/<id>`) must be an absolute path named after the addin (`.../<id>`), with no `.` or `..` segments.
@@ -55,15 +60,39 @@ the known case: whatever opens `/dev/dri/card*` first, while the card has no mas
 master, and MPC then fails with "Failed to initialise display". An addin (or a helper tool) that opens the card must
 call `DRM_IOCTL_DROP_MASTER` right after opening it (NOTES.md, 2026-10-03).
 
-### MockbaMod and other launchers that set LD_PRELOAD themselves
+### Launchers that set LD_PRELOAD themselves
 
-MockbaMod's `boot.sh` starts MPC with `export LD_PRELOAD="$(cat /dev/shm/.LD_PRELOAD)"`, a list the `AddOns/run_*.sh`
+Some firmware mods start MPC from their own `boot.sh` with `export LD_PRELOAD="$(cat /dev/shm/.LD_PRELOAD)"`, a list the `AddOns/run_*.sh`
 scripts fill in. The systemd line or drop-in above never reaches MPC there, so an addin installed only that way is
-silently not loaded. When a card with `MockbaMod/env.sh` and an `AddOns` folder is found (via `/dev/shm/.mmPath`, else
+silently not loaded. When such a mod's card (its `env.sh` marker and an `AddOns` folder) is found (via `/dev/shm/.mmPath`, else
 `/media/*`), `install.sh` also writes `AddOns/run_<id>.sh` and adds the `.so` to that file straight away, so the restart
 that follows loads it; `uninstall.sh` removes both. The hook adds the `.so` only if it is missing, under the same
 `/dev/shm/.LD_PRELOAD.lock` the mod's own scripts use, does it before anything else (boot.sh starts every hook in the
 background and launches MPC a second later) and does nothing on `kill`. Tests: case 12 in `tools/test_addin.sh`.
+
+### Hakai: the launcher sets LD_PRELOAD itself
+
+On Hakai, the script MPC's service runs, `/usr/bin/az01-launch-MPC`, sets `LD_PRELOAD` itself (Hakai's own libraries, then
+`$CURSOR_SO`), which replaces the service's list: an addin in the drop-in above is installed but never loaded
+(jacob-sabella/mpc-addin-usb-audio#4, HAKAI 3.9.1 and 3.10 on an MPC One: four `export LD_PRELOAD="... $CURSOR_SO"`
+lines, one per branch; jacob-sabella/mpc-addin-remote#7). Stock firmware has the same file with no `LD_PRELOAD` line, and the
+installer leaves it alone. Where the launcher has one, `install.sh` also adds the addin's `.so` to the end of the first
+`LD_PRELOAD` assignment on each line of it (a quoted list gains ` <so>`, an unquoted one `:<so>`; comment lines are
+skipped, and so is a name that only ends in `LD_PRELOAD`, such as `FOO_LD_PRELOAD=`). `uninstall.sh` takes out exactly that.
+The root is remounted writable around the edit, and the new file is staged and renamed. An assignment it can't parse (an
+unclosed quote), or a root that can't be remounted, leaves the launcher untouched with a warning; then add the `.so` by
+hand, after `$CURSOR_SO`. The drop-in is still written. A Hakai update replaces the launcher: install the addin again
+afterwards (`install.sh` warns after the restart when MPC came up without it). Tests: case 19 in `tools/test_addin.sh`.
+Offline only (2026-11-17): not yet run on a Hakai device.
+
+- **The backup**, `az01-launch-MPC.bak-mpc-addins` next to the launcher, is the launcher as it was before the first addin
+  edited it. Nothing reads it back (uninstall edits in place), it is not refreshed when a Hakai update replaces the
+  launcher, and uninstalling doesn't remove it. Don't restore from it after a Hakai update: it would put back the old
+  version's launcher.
+- **The button remap patch** (`tools/mpc_patch/hwremap`) edits the same launcher, and its uninstall (or a rolled-back
+  install) puts back the copy it saved when it was installed. Any addin installed after that copy was saved loses its
+  `.so` from the launcher, with no warning. After removing the button remap on Hakai, run each addin's `install.sh`
+  again. The other order is safe.
 
 ### After a reboot: `/etc` is mounted after systemd reads its units
 
@@ -73,13 +102,14 @@ drop-in, and MPC's first start after a boot runs without the addins until someth
 (reinstalling an addin does). Reported on a Key 37 and a Live II (mpc-addin-usb-audio #1 and #2), and seen on a Key 37
 (NOTES.md, 2026-10-11).
 
-So when the installer uses the shared drop-in and `/etc` is an overlay, it also writes
+So when an addin is loaded from a drop-in (the shared one, or another file in `/etc` it was added to, such as
+`hwremap.conf`) and `/etc` is an overlay, the installer also writes
 `/usr/lib/systemd/system/mpc-addins-reload.service` on the root filesystem, linked from `acvs.service.wants/`. It runs once
-per boot after `etc.mount` and before MPC, and only runs `systemctl daemon-reload`. It does nothing while there is no
-drop-in (`ConditionPathExists`), and a failure is ignored, so MPC then starts as it did before. The root is mounted
+per boot after `etc.mount` and before MPC, and only runs `systemctl daemon-reload`. It does nothing while MPC's service has
+no drop-in (`ConditionDirectoryNotEmpty`), and a failure is ignored, so MPC then starts as it did before. The root is mounted
 read-only: the installer remounts it writable for that one write and read-only again, and warns and carries on if it
-cannot. The first install writes it, later installs leave the root alone, and the last uninstall (the one that removes
-the drop-in) deletes it. A file of that name the installer did not write is never touched. A firmware update replaces the
+cannot. The first install writes it, later installs leave the root alone, and the uninstall after which no drop-in loads
+an addin deletes it. A file of that name the installer did not write is never touched. A firmware update replaces the
 root filesystem, so the unit goes with it: re-run an addin's installer afterwards, as for the drop-in. Without the overlay
 (MPC OS 2.x, or a unit edited in place) nothing is written. Tests: case 14 in `tools/test_addin.sh`.
 
@@ -102,9 +132,39 @@ itself is unaffected (it is on `/data`, which does persist), so the fix is cheap
 and `mpc-plugin.json` for exactly this). The USB stick (`docs/USB_STICK.md`) does this for every installed addin on each
 boot it is inserted for, so reinserting it restores both root/SSH access and every addin in one step.
 
-Tests: case 15 (remount succeeds, so `/etc` is used) and case 16 (remount refused, so `/run` is used) in
-`tools/test_addin.sh`; case 3c there covers the folder's own `install.sh` redoing the `/run` entry after a simulated
+**MPC OS 3.10 (Live III, device 2026-11-03):** `/etc` is still an overlay, but mounted `ro` with lower layers only
+(`lowerdir=/usr/lib/az0x/user-access/etc-overlay:/etc`, no `upperdir`). Installers before this fix took any `/etc` overlay
+for a writable one, tried `/etc/systemd/system/<service>.service.d/` and failed ("Read-only file system"). The overlay now
+counts only when it is mounted `rw` (`etc_overlay_rw()`), so 3.10 gets the `/run` drop-in like the case above, and no
+boot-reload unit. Addin folders installed from older releases carry the older `addin-lib.sh`: re-run the install from a
+current release (or copy a current `addin-lib.sh` next to the folder's `install.sh`).
+
+**MPC OS 3.10.1 with Akai's user access on (Key 37, device 2026-11-12):** `/etc` is two overlays: the writable one from
+3.x (`upperdir=/data/system/etc/overlay`) with Akai's read-only one stacked on top (`lowerdir=<user-access etc>:/etc`).
+Only the top mount counts (`etc_overlay_rw()` reads the last `/etc` line of `/proc/mounts`); the installer writes the
+drop-in in the writable overlay's upper layer instead (`etc_stacked_upper()`), where it persists across reboots, then
+drops the kernel's dentry cache (`etc_refresh()`) because the read-only overlay keeps showing the old file until then,
+and keeps the boot-reload unit. Before this, installs on such a device failed with "Read-only file system". The update
+to 3.10.1 also replaces the root filesystem, which removes the boot-reload unit and any libraries the drop-in's base
+listed from a mod: re-run an addin's installer from a current release afterwards, which rebuilds both. **On a Gen1 MPC
+with 3.10.1 and user access, reinstall your addins from a release built with this installer** (an addin released with
+`addin-release.yml` at or after this change); an older release's `install.sh` fails with "Read-only file system".
+`etc_refresh` drops the system's dentry and inode caches while MPC is still running (just before the installer restarts
+it); a batch caller that installs with `-n` should do it with MPC stopped, to avoid a possible short stall.
+
+Tests: case 15 (remount succeeds, so `/etc` is used), case 16 (remount refused, so `/run` is used), case 17 (3.10's
+read-only `/etc` overlay, so `/run` is used) and case 18 (3.10.1's read-only overlay stacked on a writable one, so the
+writable layer is used) in `tools/test_addin.sh`; case 3c there covers the folder's own `install.sh` redoing the `/run` entry after a simulated
 reboot, without the original release.
+
+### Two addins that replace the same function
+An addin hooks a call by defining a function of the same name (`snd_pcm_writei`, `snd_rawmidi_read`). When two preloaded libraries define it,
+the first in `LD_PRELOAD` gets MPC's calls, and the other sees them only if the first passes each call on. So a hook must find the next
+definition with `dlsym(RTLD_NEXT, name)`, never by opening `libasound` itself, and should fetch libc's own `dlsym` with `dlvsym` in case
+another addin replaces `dlsym` (NOTES.md, 2026-10-13). Export nothing else: build with `-fvisibility=hidden` and mark only the hooks and
+the start function visible, so a helper's name can't collide by accident. The catalog reads what each addin's library defines and
+imports: two addins that define the same name are shown on both cards, and in both installers, only when one of them imports neither
+`dlsym` nor `dlvsym` or opens libasound itself (`shares_hooks`, docs/CATALOG_SPEC.md; 2026-10-26).
 
 ## When an addin stops MPC from starting
 
@@ -120,7 +180,10 @@ everything an addin changed can be undone from there:
 3. **Every addin at once:** delete `/etc/systemd/system/acvs.service.d/90-mpc-addins.conf`, and restore every
    `<file>.bak-mpc-addins` backup over the file it was taken from
    (`find /etc/systemd/system -name '*.bak-mpc-addins'`). That puts back the list the firmware set; the addins' folders
-   stay in `/data/mpc-addins/` and do nothing until they are installed again.
+   stay in `/data/mpc-addins/` and do nothing until they are installed again. On Hakai, also take the addins out of
+   `/usr/bin/az01-launch-MPC` (`mount -o remount,rw /` first): delete each `/data/mpc-addins/...` path from its
+   `LD_PRELOAD` lines. Restore `az01-launch-MPC.bak-mpc-addins` instead only if Hakai hasn't been updated since the
+   first addin was installed (see "Hakai" above).
 4. `systemctl daemon-reload`, then `systemctl start acvs`.
 
 Most addins also have an off switch in their settings file (`enabled=0`), which leaves the library loaded but idle.
@@ -129,13 +192,13 @@ Most addins also have an off switch in their settings file (`enabled=0`), which 
 
 An addin that serves something over the network must listen on the device only by default (`bind=127.0.0.1`),
 must say in its catalog `summary` what it exposes and how to reach it, and must have a `bind` setting. Addins run as
-root inside MPC and the ones below have no login, so the network is opt-in.
+root inside MPC and most of the ones below have no login, so the network is opt-in.
 
 To reach one from a computer, open an SSH tunnel to the device and leave it running, then use `localhost` on that
 computer:
 
 ```sh
-ssh -N -L 6730:127.0.0.1:6730 root@<device address>     # one -L per addin: 6720 for remote, 6730 for commander
+ssh -N -L 6730:127.0.0.1:6730 root@<device address>     # one -L per addin: 6720 remote, 6730 commander, 6760 filebrowser
 ```
 
 `bind=0.0.0.0` in the addin's settings file opens it to every network interface instead (settings are read when MPC
@@ -145,11 +208,36 @@ starts). The ones in the catalog, and what anyone who can reach the port can the
 |---|---|---|---|
 | `remote` | HTTP 6720 | none | see and touch the screen, send any MIDI into MPC, and read text files in the `mcp_files` folders through its MCP endpoint (read-only; `mcp=0` turns MCP off). The MCP endpoint refuses requests from a web page on another site (`Origin` and `Host` checks); the rest of the server has no such check |
 | `commander` | HTTP and WebSocket 6730 | none | change any parameter of the VST plugins MPC has loaded, send MIDI and transport commands into MPC, write to the control-surface injector file, read the most recent project file and the plugins' skins. There is no `Origin` check yet, so a web page open in a browser on the same network can reach it too |
+| `filebrowser` | HTTP 6760 | password: `admin`, default `mpcadmin` (the same on every device until changed: in FileBrowser, or `password=` in the settings) | after logging in as admin: read, upload, change and delete any file in the folders it shows (`sources`, default `/media:/storage`; on Gen1 `/media/az01-internal` is all of `/data`, MPC's settings included). FileBrowser Quantum runs as root, as its own process beside MPC |
+| `gateway` | HTTPS 443, plus port + 10000 for each declared addin without `ADDIN_WEB_PATH` | password: `mpc`, default `mpc` (the same on every device until changed on its Settings page) | after logging in: everything every declared addin's page allows (the rows above), and change the gateway's own settings (its password, `bind`, forwards). Caddy runs as root, as its own process beside MPC |
 
 `install.sh` asks about this itself for an addin with `ADDIN_NETWORK=1`, on a first interactive install (`-y` keeps the safe default), and after restarting MPC it checks that the library is in the new MPC's `LD_PRELOAD`, warning if a launcher dropped it.
 
 An upgrade keeps the user's settings file, so a device that installed an older release with `bind=0.0.0.0` keeps
 listening on the network until `bind` is changed by hand.
+
+### One address with one password: the gateway
+
+The `gateway` addin (jacob-sabella/mpc-addin-gateway) runs Caddy beside MPC as a single HTTPS address (port 443, one login:
+`mpc` / `mpc` until changed on its Settings page, which edits all its settings; certificates from a certificate authority
+the device makes itself) in front of the addins' web pages, so one tunnel, or `bind=0.0.0.0` on the gateway alone, reaches all of them while each addin keeps listening on
+127.0.0.1. Its start page lists the addins that declare a web page (below), each marked running or not from the kernel's
+socket table. It never finds services any other way.
+
+### Declaring a web page
+
+An addin with a web page says so in its `addin.manifest`, and the installer and `tools/catalog_check.py` check the values:
+
+- `ADDIN_WEB_PORT`: the port its server listens on, on 127.0.0.1.
+- `ADDIN_WEB_PORT_SETTING`: the key in its settings file (`ADDIN_CONF`, which it then needs) that moves that port; a reader takes the
+  port from there when the key holds one.
+- `ADDIN_WEB_PATH`: `/name/` (one or more plain path segments, each ending in `/`) when every page and link works under that
+  prefix. The gateway then serves it at `https://<device>/name/`. Without it, the gateway gives it a port of its own, its port
+  plus 10000, since the addin holds its own port.
+- `ADDIN_LOGIN=1`, for an addin whose network service has a password of its own (the gateway, FileBrowser).
+
+The setting and the path need `ADDIN_WEB_PORT`. A reader treats the manifest as text (`sed`), never sources it. A request
+through the gateway arrives with `Host: 127.0.0.1:<port>`, as through a tunnel.
 
 ## addin.manifest
 
@@ -165,6 +253,10 @@ ADDIN_CONF=mpc_remote_addin.conf      # installed only when the folder has none 
 ADDIN_FILES="standalone"              # other files, replaced on every install ("" none)
 ADDIN_DONE="Open http://<device>:6720 in a browser."   # printed at the end ("" none)
 ADDIN_NETWORK=1                       # the settings file has bind=127.0.0.1: a first interactive install asks to open it ("" none)
+ADDIN_LOGIN=1                         # its network service asks for a password: the install prompt says so instead of "no login" ("" none)
+ADDIN_WEB_PORT=6720                   # it serves a web page on 127.0.0.1:<port> (1-65535; "" none): see "Declaring a web page"
+ADDIN_WEB_PORT_SETTING=port           # optional: the key in ADDIN_CONF that changes that port (letters, digits, _ . -)
+ADDIN_WEB_PATH=/files/                # optional: its pages work under this path (all links relative or under it)
 ```
 
 `ADDIN_VERSION` is added by `tools/release_addin.py`. File names are plain names (no `/`, no leading `.`) and may not
@@ -199,7 +291,7 @@ device, with the draft's zip; publishing the draft creates the tag. Call it from
 ```yaml
 jobs:
   addin:
-    uses: sd88me/mpc-vst-plugins/.github/workflows/addin-release.yml@<sha>
+    uses: open-mpc/mpc-vst-plugins/.github/workflows/addin-release.yml@<sha>
     permissions: { contents: write }
     with:
       tag: my-addin-v${{ inputs.version }}
@@ -229,7 +321,8 @@ the three installer files next to the build output) and run its `install.sh`.
   form, the shared drop-in, the winning drop-in, `inmusic-mpc`, a read-only unit and a firmware update changing its
   list, the folder's own uninstaller, refusals of odd folders (`/`, `/etc`, `..`, a folder not named after the addin)
   and bad manifests, a library that is not a 32-bit ARM shared object, a drop-in from a newer format, an
-  uninstall that keeps a file the user added, MockbaMod hooks, and the reload unit for an `/etc` overlay (written once,
+  uninstall that keeps a file the user added, mod launcher hooks, Hakai's launcher (its quoted and inline lists, the stock
+  launcher left alone, a read-only root, a shape it can't parse), and the reload unit for an `/etc` overlay (written once,
   removed with the last addin, never over someone else's file, nothing without an overlay). `BUSYBOX=/path/to/busybox` runs it
   in the device's shell (the default when `busybox` is on the PATH).
 - `tools/test_catalog.py` (`AddinTest`, `StoreTest`): packaging, validation and tampering, registry and

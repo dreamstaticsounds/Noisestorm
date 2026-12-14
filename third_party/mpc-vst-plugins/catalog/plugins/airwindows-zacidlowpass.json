@@ -3,14 +3,10 @@
   "name": "Airwindows ZAcidLowpass",
   "author": "mmiroshnikov",
   "repo": "mmiroshnikov/mpc-airwindows",
+  "collection": "mpc-airwindows",
   "kind": "effect",
-  "style": "filter",
-  "tags": [
-    "airwindows",
-    "filter",
-    "lowpass",
-    "acid"
-  ],
+  "style": "filter-eq",
+  "tags": ["airwindows", "filter", "acid"],
   "license": "MIT",
   "summary": "Acid-style overdriven resonant lowpass filter.",
   "screenshot": "https://raw.githubusercontent.com/mmiroshnikov/mpc-airwindows/main/docs/screenshots/ZAcidLowpass.jpg",

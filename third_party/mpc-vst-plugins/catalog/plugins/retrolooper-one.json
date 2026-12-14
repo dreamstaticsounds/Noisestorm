@@ -1,0 +1,17 @@
+{
+  "id": "retrolooper-one",
+  "name": "Retrolooper One (MPC)",
+  "kind": "effect",
+  "summary": "Stereo Audio looper for Gen1 and Gen2 MPCs. On MPC OS 3.10.1, copy it into VST2 Plugins. 0.4.0 keeps plugin id RlO1 so saved projects recall it. The separate official SDK build is IH97.",
+  "tags": [
+    "looper",
+    "overdub",
+    "utility"
+  ],
+  "author": "Retroloop USA / IAMTHEBAND LLC",
+  "repo": "asearan/Retrolooper-One-MPC-Force",
+  "license": "GPL-3.0-only",
+  "style": "glitch-performance",
+  "screenshot": "https://raw.githubusercontent.com/asearan/Retrolooper-One-MPC-Force/mpc-v0.3.9/docs/images/retrolooper-one-thumbnail.jpg",
+  "asset_pattern": "Retro[Ll]ooper-One-[0-9]*-mpc-armv7.zip"
+}

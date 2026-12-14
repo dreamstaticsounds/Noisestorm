@@ -1,0 +1,16 @@
+{
+  "id": "argevox-geraet",
+  "name": "Argevox Gerät",
+  "author": "Argerax",
+  "repo": "ymn27nhnwd-hue/argevox-geraet",
+  "kind": "effect",
+  "license": "MIT",
+  "summary": "20-band live vocoder with automatic tonal/noise excitation, formant shifting, dark-voice presets, multifilter and five touch pages. Carrier and microphone use opposite channels of a stereo submix.",
+  "style": "pitch-vocal",
+  "tags": [
+    "vocoder",
+    "voice"
+  ],
+  "screenshot": "https://raw.githubusercontent.com/ymn27nhnwd-hue/argevox-geraet/v1.0.1/docs/interfaz.png",
+  "min_os": "3.10.1"
+}

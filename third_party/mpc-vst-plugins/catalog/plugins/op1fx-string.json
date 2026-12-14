@@ -1,0 +1,14 @@
+{
+  "id": "op1fx-string",
+  "name": "String",
+  "author": "Bombest Audio",
+  "repo": "Bombest-Audio/op1-fx",
+  "kind": "instrument",
+  "style": "physical-modeling",
+  "tags": ["op1", "pluck", "strings"],
+  "license": "GPL-3.0-only",
+  "summary": "Plucked string with eight voices and an amp envelope. OP-1 inspired.",
+  "screenshot": "https://raw.githubusercontent.com/Bombest-Audio/op1-fx/34f1396d82a4ae72baa761a50f1d9bfe834c444f/screenshots/mpc/string.png",
+  "asset_pattern": "String-*-mpc-armv7.zip",
+  "collection": "bombest-op1fx"
+}

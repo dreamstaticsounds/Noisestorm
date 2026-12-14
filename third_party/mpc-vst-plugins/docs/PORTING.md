@@ -28,6 +28,12 @@ just call it (a build that links `wrapper/vst2_wrap.c` itself must add `-lpthrea
 it on the device's glibc 2.31 toolchain). Don't vendor copies of the wrapper or tools -- a port source that implements `mpc_engine()` itself
 can `#include "engine.h"` directly (the builder puts `wrapper/` on the include path). Then bench it (docs/BENCH.md) and package it (docs/RELEASING.md).
 
+`vst.json` `"version"` is the VST2 int, `major*1000 + minor*100 + patch*10 + build` (3.1.2 -> `3120`): gen_vst.py
+writes it as `PLUG_VERSION` and the skin's `version.xml` now takes its four-part `<version>` from it too (2026-10-28,
+offline-tested: the int decomposition and the file contents in `tools/test_shadow_skin.py`) -- before, every skin
+shipped `1.0.0.0` and MPC listed a 3.1.1 plugin as 1.0.0.0. One decimal digit each for minor, patch and build, any
+number for major: a patch above 9 rolls into the minor (that cannot be told from the int), so bump the minor.
+
 **Vendor the engine's own source into the port's repo; don't fetch it at build time.** If the DSP comes from a
 third-party upstream (another project's synth module, an emulator core, anything not written in this repo), `git clone` it
 into the port's repo as committed files (`src/dsp/` or similar), not into a gitignored scratch dir pulled fresh
@@ -56,15 +62,49 @@ for the pattern). This applies to every future port, not just ones that hit the 
       sequenced notes) instead of at the 128-frame block start. The engine's `render()` must then accept any 1..128 frames
       (check block-counting clocks, fixed-block cores) and `tools/test_port.sh` plus a bench (docs/BENCH.md) must pass.
 - [ ] Optional: an engine that changes values by itself (a worker thread, a state machine, status text) sets `"defines": {"HAS_DISPLAY_REV": 1}` and
-      bumps a `display_rev` value whenever something changed; the wrapper polls it every ~100 ms and tells the host (text, `when=` panels, meters). With a PRESET menu and live meters add
+      bumps a `display_rev` value whenever something changed; the wrapper polls it every ~100 ms and tells the host (text, `when=` panels, meters). Only
+      values the engine changed are reported: one the host just set (a Q-Link turn) is not echoed back (2026-11-30).
+      `"DISPLAY_REV_MS": <ms>` (default 100, at least 10) polls more often, so engine-driven LEDs lag less, for more engine
+      reads (on the audio thread unless `DISPLAY_REV_THREAD`); `poc/revtest` is the test engine. With a PRESET menu and live meters add
       `"DISPLAY_REV_NO_UPDATE": 1`: it reports only the moved values, no full `UpdateDisplay` (which closes the popup 10 times a second);
       text readouts then stop refreshing, so draw live numbers as `picture` widgets keyed on the same value (ottmpc: `vst/art/make_art.py`).
       Readouts longer than 24 characters need `"PARAM_TEXT_MAX": <n>` (NOTES.md; `poc/uiprobe` is the example).
+- [ ] Optional: an engine whose `"state"` (get_param/set_param, the project's saved chunk) can pass 8192 bytes sets `"defines": {"STATE_MAX": 65536}`
+      (bytes, NUL included; default 8192, so a port that sets nothing builds exactly as before). The wrapper allocates that much per
+      instance when it is created (never on the audio thread) and uses it for `effGetChunk` and as the `effSetChunk` bound; the
+      engine's `get_param("state", buf, n)` must still stop at `n`. A chunk over the limit is refused whole on load, not cut. **Forward-compat:** a project saved with a chunk above 8192 bytes opens in an
+      older wrapper build (any build without `STATE_MAX`) as the default state, and a downgraded plugin does the same: ship the raise
+      in a version bump and keep chunks modest (tens of KB; larger ones grow every `.xpj` and `.xpl`). The host accepts far more
+      (the vendor SDK's host contract says 128 MB) but that is not verified on a device here. `poc/chunktest` is the test engine
+      (`tools/host_test.c` round-trips a 64 KB chunk through it; every build also checks that one byte past the limit is refused).
 - [ ] Optional: an engine that sets its own parameters from something the host doesn't see (MIDI on an ALSA port of its
       own, say) can instead define `mpc_engine_changed()` (`wrapper/engine.h`) and return each key it changed: the wrapper
       tells the host as it does for a MIDI CC (at most every 1024 frames per control; an option list also gets an
       UpdateDisplay), so the screen follows, and nothing is polled. Nothing to set in vst.json
-      (`poc/selfset` is the test engine).
+      (`poc/selfset` is the test engine). An engine also built for Apple platforms (macOS, iOS), where the hook's weak
+      undefined reference does not link, sets `"defines": {"NO_ENGINE_CHANGED": 1}` to leave it out.
+- [ ] Optional, a screen that changes while it plays (a playhead, a bar counter): every `audioMasterUpdateDisplay` makes MPC
+      re-list the programs, which restarts its PRESET drawer's slide-in, so a screen that asks for one each beat keeps the
+      drawer from opening. `"ON_NO_UPDATE_PREFIX": "\"ph_\""` makes list tiles whose key starts with that prefix report
+      their lit state by automate alone, with no UpdateDisplay; `"LIT_UPDATE_ON_TEXT_POLL": 1` holds the UpdateDisplay that a
+      lit tile, a polled text or `display_rev` asks for 100 ms from the first such change, so the cells that change together
+      (a bar line) cost one, although the polls read them at different blocks (not with `DISPLAY_REV_THREAD`). Both off by
+      default; device: Cadenza on a Force (MPC OS 3.9.1) and an MPC One (MPC OS 3.10.1), NOTES 2026-11-26.
+- [ ] List tiles with `"poll": false` (tiles used as buttons, often never lit): the list-tile echo guard would ignore a
+      second 1 until a poll reset it, and an unpolled tile is never polled, so it acted on its first touch only. Since
+      2026-11-29 `ECHO_GUARD_POLLED_ONLY` is on by default: the guard keeps to polled tiles, and an unpolled tile is
+      debounced instead by `TILE_DEBOUNCE_MS`: **0 on Gen1 builds** (armv7: one press per tap, no debounce), **150 ms on
+      Gen2 builds** (aarch64 Linux; an Apple-silicon desktop build gets 0: one tap can arrive as two presses 30 to 140 ms apart). The first press always acts at once;
+      only a repeat within the window is dropped, so deliberate tapping up to about 6 a second still acts on Gen2. The
+      150 ms rests on one trace (NOTES, 2026-10-30, "one tap on a drawn button arrives as two presses 30-140 ms apart": a
+      user's Live III, MPC OS 3.9.1, the plugin manager's drawn keys and buttons, eight presses 30 to 140 ms apart at 10 ms
+      resolution); it covers that worst case with almost no margin, list tiles were not traced, and it may need adjusting:
+      `"defines": {"TILE_DEBOUNCE_MS": <ms>}` changes it, `"debounce_ms"` on a tile overrides it for that tile,
+      `"ECHO_GUARD_POLLED_ONLY": 0` restores the old guard (and no tile debounce).
+- [ ] Optional, an engine that answers every option param with its index while some labels are numbers ("1".."16"):
+      since #859 an exact label wins, so the answer "9" reads as the label "9", index 8. `"OPTION_ANSWER_INDEX": 1` takes a
+      fully numeric answer as the index first, as before #859. Off by default (VST2 wrapper only). `poc/wrapopts` is the
+      test port for these five options: `tools/host_test.c` checks each, and each check fails with its option off.
 - [ ] Never hardcode `/sdcard/...` in an engine. Set `"defines": {"MODULE_SUBDIR": "\"engine\""}` in vst.json and
       the wrapper passes `<dir of the .so>/engine` to `create()`, found at runtime with `dladdr` (`wrapper/plugin_dir.h`,
       also usable directly via `mpc_plugin_dir()`), so the plugin works from `/sdcard/Synths`, `/media/*/Synths` or anywhere
@@ -92,6 +132,9 @@ for the pattern). This applies to every future port, not just ones that hit the 
 - [ ] State saved via chunks (`effGetChunk`/`effSetChunk`).
 - [ ] Offline x86 test: `tools/test_port.sh <port>/vst.json` prints PASSED (instances, parameter round-trip,
       options, popups, MIDI → audio, chunk restore, under ASan).
+- [ ] Desktop VST3 (optional, local use only, never shipped to a device): `tools/test_vst3.sh <port>/vst.json` prints "all passed";
+      `tools/build_vst3.sh <port>/vst.json --install` puts it in `~/.vst3` (docs/DESKTOP_VST3.md). Run it after `build_port.sh`, so
+      the plugin window has the skin; `--shots <dir>` on the test writes each page to look over.
 - [ ] Gen2 (optional, proven on two ports as of 2026-10-11 — Crate Digger, Profit-08, both loaded on a real MPC Live III): `"targets":
       ["armv7", "aarch64"]` in vst.json, `tools/build_port.sh <port>/vst.json aarch64` builds `build/aarch64/<so>` (`arm64v8/gcc:12-bookworm`),
       `tools/test_port.sh <port>/vst.json aarch64` must print PASSED (UBSan, arm64 container), and the release carries both zips
@@ -105,11 +148,22 @@ for the pattern). This applies to every future port, not just ones that hit the 
       `gen_vst.py` writes `params.lock` next to `vst.json` on the first build: commit it. A build fails when an existing key
       changes index; `GEN_VST_RELOCK=1` accepts the break (before a first release only). Rebuild the skin after any change.
 - [ ] Options: an index; nudges step one option (the wrapper does this). Triggers: `"momentary": true`, which springs back.
+- [ ] MPC delivers one tap on a drawn button as **two presses 30 to 140 ms apart** with no release between (the finger going down and lifting;
+      measured on a Live III, MPC OS 3.9.1, 2026-10-30: `set k_A=1` twice per tap). A momentary param therefore ignores a second press within
+      `"debounce_ms"` of the last one it acted on (default 250; the wrapper does this, so "Program >" steps one program and a drawn keyboard types
+      one letter). Set `"debounce_ms": 0` on a trigger that must fire as fast as it is tapped. Releases (the spring-back to 0, the host's echo of it)
+      are never held back. Plugins built before this change double-fire: rebuild and re-release them with the current wrapper.
 - [ ] A control can't be disabled from the host side: the wrapper has no `effGetParameterProperties`, and JUCE's VST2
       host has no "disabled" flag anyway. Hide it in the skin (`when=`). A control with nothing to do (a pager with one
       page, "next" at the end of a list) must do nothing in the engine: clamp and ignore it there. `setParameter` still
       arrives for a param that isn't automatable. A button with an empty on/off image draws MPC's generic "Button"
       caption: give it real artwork.
+- [ ] `"automatable": false` on a param makes the wrapper answer no to `effCanBeAutomated` for it (default true: every param can be
+      automated), so MPC leaves it out of its automation lists and lanes. Use it only for UI plumbing: a file or model browser, page
+      and prev/next buttons, readouts and status text, where a recorded move would fire an action or mean nothing. MPC asks once per
+      param when the plugin loads and caches the answer, so set it before the first release: turning it off later drops the
+      automation lanes saved projects have for that param. Unverified (offline only, 2026-11-15): whether a non-automatable param
+      still answers a skin's Q-Link and MIDI CC/NRPN on the device. Check one on hardware before flagging a param that a Q-Link drives.
 - [ ] Display strings are the only dynamic text channel into the skin (see NOTES on refresh behaviour).
       A param whose `get_param()` returns real text (a name, a status message), not a number, needs
       `"display": "string"` in its parameter entry -- otherwise the wrapper's default numeric
@@ -142,13 +196,24 @@ for the pattern). This applies to every future port, not just ones that hit the 
       (TR-MPC's `sNN_fam`, set by the voice `sNN_src`): put `"refresh_display": true` on the param that is written. A plain host write
       no longer asks MPC for an UpdateDisplay (NOTES.md 2026-10-21). Test Q-Links on track edit → automation, not only
       on the plugin screen: that screen takes a different host path.
+- [ ] A param the engine changes by itself (a network or status readout, a progress value) gets `"live": true` in params.json:
+      `gen_vst.py` lists it as `PLUG_LIVE` in params.h and `host_test`'s "parameter 0 toggle changes nothing" check skips it. Without it that check
+      fails offline (2026-10-27, found porting the Plugin Manager). `host_test` also no longer uses parameter 0 for its option-step tests: the
+      wrapper holds parameter 0 for MPC's STOP toggle, so a one-event move of it does not step.
+- [ ] A param you retired from the screen but kept in the table, so saved projects and automation keep their indices, gets
+      `"legacy": true` in params.json: `gen_vst.py` lists it as `PLUG_LEGACY` in params.h and `host_test` no longer picks it as
+      the first knob, option list or whole number of its checks (2026-10-29, offline: `poc/steptest` with its first param flagged
+      moved the knob check to the next one). Keep the param in the table; do not reorder it away to get a green test.
 - [ ] Option lists and `"display": "int"` params step one option or whole number per Q-Link event and per data wheel
       click (`settle()`). If a short one races by under a Q-Link, `"qlink_ticks": N` on that param (opt-in, off by default)
       counts N events per step: 6 suited a 9-option list on a Key 37. It costs N wheel clicks per step too, and on a Force
       a counted Q-Link felt sticky and uneven on whole numbers (NOTES.md "Q-Link slow-down prototypes on a Force"), so
       use it per param, only where it is wanted, and try it on the device. A long `"display": "int"` list (a bank list of up to
       998) has the opposite problem: a Q-Link event (1/128 of the range) or wheel click (1/100) crosses eight to ten entries, so
-      add `"nudge_pct": 10` (a move up to 10% of the range is one step; a bigger one sets outright). A two-column `list` can
+      add `"nudge_pct": 10` (a move up to 10% of the range is one step; a bigger one sets outright). On a 0-255 range it
+      also works, with a different step: a Q-Link event moves 2 counts from the second of a run (MPC moves its own value 1/128 of the range, about 2
+      counts, an event) and a data wheel click one, so a wheel click is never skipped (NOTES 2026-12-05); the knob jiggles slightly during a Q-Link
+      turn. The 2-count step applies only to spans of 256 or less. A two-column `list` can
       number down each column first with `order=cols`, so it reads and steps top to bottom.
 - [ ] MPC OS 2.x: skins are written in the MPC OS 3.x format by default. `SHADOW_SKIN_MPC_OS=2` in the environment of the build
       (`tools/build_port.sh` passes it on) writes the older shape MPC OS 2.15.1 reads, which a Force on 3.x reads too (docs/OS2_SKINS.md).
@@ -177,6 +242,30 @@ for the pattern). This applies to every future port, not just ones that hit the 
 - [ ] Skin touch-ups the layout can't express (per-role live-text sizes/colours in `TUI.json`): a script named by
       vst.json `"skin_post"`, run on the built skin folder; make it fail when its targets are missing. Design ideas from
       other ports: `docs/COMMUNITY_SKINS.md`.
+- [ ] Optional, MPC Sample: the Sample shows no plugin skin (its UI has no plugin page). A wrapper port gets a 320x240 page
+      from vst.json `"sample_page"` (`tools/gen_vst.py` `sample_lines()`, `wrapper/sample_page.h`): a `"dial"` param
+      stepped by the data dial and the < > keys (a `"programs"` param loads once the dial stops), up to three knobs per
+      `"banks"` entry for K1-K3 with pickup (a knob moves its param only once it reaches the value), and `"lines"` readouts
+      (`"key"`, `"size"` 1-4, `"label"`, `"color"` `"#rrggbb"`; `gen_vst.py` rejects anything else). The page opens on the
+      first audio block after the host's first effMainsChanged, not at creation, so MPC's scan and probe instances open
+      none, nor does the idle second instance MPC Sample 1.4 makes of a pad's Knob FX; its knob, dial and preset
+      changes are applied at the start of the next audio block, never from the page's own threads.
+      Space left over goes to the engine's `mpc_engine_sample_draw()` (`wrapper/engine.h`, a weak symbol; Tuner draws its
+      needle there). The page needs mpc-addin-sample-draw-handler and is inert everywhere else; it is named after the
+      plugin, so the RACK addin's dial press opens it (a long hold of PAD FX opens and closes RACK). A plugin with its own wrapper
+      can use `wrapper/sample_draw.h` directly (header-only: open the page on create, close it in `effClose`; the render
+      function runs on the page's thread only while the page has the screen). Example: NAM's `sample_page_render`.
+      Offline: a stand-in "MPC Sample" host with the addin preloaded and `MPC_SDRAW_TEST_FB` (the addin's tests/) shows the
+      page in a file before it goes near a device. `tools/test_sample_page.sh <port>/vst.json` builds the port with a
+      stand-in draw handler and host under ThreadSanitizer: the page opens once, pickup, the dial (a programs dial loads
+      after 250 ms and stops at the last program), and input, drawing, audio and host writes at once without a data race.
+      Examples: Tuner, Keyscope, Stompbox.
+    - **Knob FX on the MPC Sample (1.4+):** an effect loaded as a Knob FX gets 6 params on the Sample's three knobs (and
+      SHIFT), set by `knobs` / `shiftKnobs` in `plugin.json` (Akai's SDK, docs/knob-fx.md). vst.json `"knob_fx"` sets them:
+      `"knobs"` and `"shift_knobs"`, up to 3 each, a param key, `{"key", "label"}` or `null`, and `"short_name"` (at most 12
+      characters). Without it, an effect with a `"sample_page"` gets its first bank on the knobs and its second on SHIFT,
+      labelled with the param names. `gen_vst.py` writes `build/knob-fx.json` (and prints the mapping); `release.py` adds it to
+      `plugin.json`. Keep labels to about 8 characters. Without either, the Sample puts params 0-5 there.
 
 ## 4. Device
 - [ ] The plugin is one folder, `/sdcard/Synths/<vendor> - VST - <name>/`: the `.so`, `Plugin Skins/`, `version.xml` and any data next to the `.so`.
@@ -187,10 +276,13 @@ for the pattern). This applies to every future port, not just ones that hit the 
 Every port is meant to be listed in the plugin catalog (`docs/CATALOG.md`, `catalog/README.md`). Nothing to type per release
 if you do this once:
 - [ ] Repo is public with an SPDX `LICENSE` file (MAME-style or other non-open licences need `source_available`, see `catalog/README.md`). No closed binaries or copyrighted ROMs in the repo or zip.
-- [ ] Release only through `tools/release.py` / the reusable `vst-release.yml` workflow **with** `--repo owner/name --license <SPDX> [--id kebab-id] [--requires "..."]` (workflow inputs `plugin_id`, `license`, `requires`). That writes `mpc-plugin.json`; a zip without it is not listable.
+- [ ] Release only through `tools/release.py` / the reusable `vst-release.yml` workflow **with** `--repo owner/name --license <SPDX> [--id kebab-id] [--requires "..."] [--depends <id>[>=X.Y.Z] ...] [--conflicts <id> ...]` (workflow inputs `plugin_id`, `license`, `requires`, `depends`, `conflicts`; docs/CATALOG_SPEC.md "Dependencies"). That writes `mpc-plugin.json`; a zip without it is not listable.
 - [ ] Gate: `tools/catalog_check.py dist/<zip> --catalog --expect-id <id> --expect-repo owner/name` must print OK.
 - [ ] Optional `tested.json` at the repo root (`[{version, device, firmware, date}]`) after each device test: shown as "Tested on".
 - [ ] One PR adding `catalog/plugins/<id>.json` to mpc-vst-plugins (first release only). Never put versions or checksums in it.
+- [ ] **Several plugins from one repo?** More than 5 entries by the same author in one repo need a collection
+      (`catalog/collections/<id>.json` plus `"collection": "<id>"` in each entry; `catalog/README.md`), so the catalog shows one card for the set.
+      `--check-registry` fails without it (live 2026-11-02).
 - [ ] Keep the `uid` and `.so` name fixed; bump `param_compat` (X of X.Y.Z) only when parameter indices change.
 - [ ] **Firmware-derived port?** If the DSP is compiled from the user's own firmware (so the built `.so` embeds firmware
       code, or the zip carries ROM samples or the OS file), you cannot publish a zip at all. Opt out of the release path:

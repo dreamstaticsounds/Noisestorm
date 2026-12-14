@@ -13,11 +13,12 @@ params ──auto──► layout.conf ──to-svg──► layout.svg ──(I
 | Step | Command | Use it when |
 |---|---|---|
 | Auto-layout | `tools/studio.py auto params.json -o layout.conf` | You want a working first page in seconds |
+| Panel import | `tools/panel_import.py panel.png -o OUT [--params params.json] [--labels]` | You have a picture of a hardware panel: `OUT/layout.conf` puts it on the page as art with a knob on each round control found (`OUT/overlay.png` shows what was found; needs `"art": "html"`) |
 | Browser editor | double-click `SkinStudio.command` / `.bat` / `.sh`, or `tools/studio.py serve [layout.conf \| vst.json]` | You want to lay out, restyle and check it by hand |
 | To SVG | `tools/studio.py to-svg layout.conf -o layout.svg --params params.json` | You want to rearrange it visually |
 | From SVG | `tools/studio.py from-svg layout.svg -o layout.conf` | You've edited the SVG |
 | Build skin | the port's gen script (`shadow_skin.write_skin(...)`) | Always last |
-| Preview | `tools/studio.py preview "<skin>/Plugin Skins" -o page_%d.png` | Before deploying anything (a page with popups also gets `page_N_open.png`, and one with mode panels a `page_N_mode<p>-<i>.png` per other option) |
+| Preview | `tools/studio.py preview "<skin>/Plugin Skins" -o page_%d.png` | Before deploying anything (a page with popups also gets `page_N_open.png`, and one with mode panels a `page_N_mode<p>-<i>.png` per other option). `--params params.json` shows every control at its default (knob position, value text, selected segment), `--set key=value` (repeatable) at another value, `--touch` outlines the touch boxes in red. `SKIN_PREVIEW=<dir>` on a `gen_vst.py` run writes the same pictures after every build |
 
 The tools need Python 3; the skin build and preview also need Pillow (the ports run them in a
 `python:3.11-slim` container). The browser renderer (below) runs in its own image, `mpc-vst-html-art`.
@@ -290,7 +291,7 @@ findings as `warning: skin:` lines. It complements the browser editor's layout c
 (label widths, `when=` modes, `banks=` sub-pages).
 
 ## Text size and touch width per control (2026-10-07, offline)
-`knob` and `slider_v`/`slider_h` take `ns=<px>` (name text; `ns=0` drops the name), `vs=<px>` (value text; `vs=0` on a knob drops it, for artwork that has its own labels) and
+`knob` and `slider_v`/`slider_h` take `ns=<px>` (name text; `ns=0` drops the name), `vs=<px>` (value text; `vs=0` on a knob drops it, for artwork that has its own labels; `vy=<px>` moves a knob's value text down, to sit under such a label) and
 `bw=<px>` (touch box and text width; default 130). Narrow `bw=` where neighbours sit closer than ~130 px, or MPC gives
 a touch to the wrong control. Toggles take `bw=` and `ns=0` (the switch alone); `enum_v` takes `sh=` like `enum_h`.
 `knob ... lay=side bw= bh= vs=` puts the knob's picture at the left of a bw x bh box and its value, large, in the rest
@@ -299,3 +300,11 @@ a touch to the wrong control. Toggles take `bw=` and `ns=0` (the switch alone); 
 ## Coming next
 Tracked in [ROADMAP.md](ROADMAP.md) ("Skin controls" and "Porting and tooling"), including a build-and-preview
 button in the browser editor.
+
+## More than one interface
+
+A plugin can ship several interfaces and let the user pick one from inside it. The constraint is that MPC
+binds a skin at insert and has no reload call, and that `when=` hides widgets but never tabs — so variants
+with different navigation live in separate folders and the switch copies two small files. Recipe, engine
+contract and the measurements: [SKIN_VARIANTS.md](SKIN_VARIANTS.md). Build the folder with
+`tools/make_skinset.py`.

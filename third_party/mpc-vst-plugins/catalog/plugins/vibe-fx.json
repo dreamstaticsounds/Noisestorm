@@ -6,15 +6,14 @@
   "kind": "effect",
   "style": "multi-fx",
   "tags": [
-    "drive",
+    "saturation",
     "chorus",
     "reverb",
     "delay",
-    "multi-fx",
-    "insert"
+    "inserts"
   ],
   "license": "MIT",
-  "summary": "Drive, chorus, FDN reverb and tape delay in one native MPC OS insert effect, with a touchscreen skin and Q-Links.",
-  "screenshot": "https://raw.githubusercontent.com/nachtaktiv303/mpc-vst-vibe-fx/main/preview_1.png",
+  "summary": "Drive, chorus, FDN reverb and tape delay in one native MPC OS insert effect.",
+  "screenshot": "https://raw.githubusercontent.com/nachtaktiv303/mpc-vst-vibe-fx/vibe-fx-vst-v1.2.0/screenshots/vibe-fx_p2.png",
   "asset_pattern": "Vibe-FX-*-mpc-armv7.zip"
 }

@@ -5,21 +5,36 @@ checksum and device-verification status, that stays correct without anyone editi
 
 ## Principles (what keeps it low maintenance)
 1. **No server, no database, no accounts.** A static site on GitHub Pages, built from one generated `catalog.json`.
+   Addresses (2026-11-01): the Plugin Manager reads `https://open-mpc.github.io/catalog.json` (the OpenMPC org's Pages repo
+   `open-mpc/open-mpc.github.io`) and falls back to `https://sd88me.github.io/mpc-vst-plugins/catalog.json`. Older managers
+   only know the second, so both must serve the same file. The `mirror-org` job in `.github/workflows/catalog.yml` copies each
+   build's whole site there (since 2026-11-01 `https://open-mpc.github.io/` is the address users go to) (needs the `OPENMPC_PAGES_TOKEN` secret; skipped without it).
 2. **Authors register once, never per release.** A plugin's catalog entry is a tiny file pointing at its GitHub repo.
    Versions, URLs and checksums are *discovered* from the repo's Releases by a scheduled job.
 3. **The zip is the source of truth, not the registry.** Every release zip carries a machine-readable manifest
    written by `tools/release.py`. The catalog reads and validates it; nobody types a version number.
 4. **Automatic on updates, human only on first entry.** A new plugin needs one reviewed PR. Later releases are
-   picked up and validated by CI; a failed validation hides that version and opens an issue on this catalog repo (not when a newer release
-   of that plugin passes; see `tools/catalog_issues.py`).
+   picked up and validated by CI; a failed validation hides that version and opens or updates one issue per plugin on this catalog repo (not
+   when a newer release of that plugin passes; see `tools/catalog_issues.py`).
 5. **Installers execute as root on someone's device.** So: open source only, checksums shown, canonical
    `install.sh` checked, previous versions kept, a maintainer can yank a version.
 6. **No other company's branding.** Listed skins, screenshots and plugin names carry no manufacturer names or logos
    (rule added 2026-10-12 after LXRXXL, #290, was delisted for it). See `catalog/README.md` "Skins and branding".
-6. **The catalog never hosts or links a build that contains someone else's firmware.** A port whose DSP is compiled
+7. **The catalog never hosts or links a build that contains someone else's firmware.** A port whose DSP is compiled
    from the user's own firmware cannot publish a zip, so it lists as **build-yourself** (below): open source, no
    download, no checksum, a build command and the user's own files it needs. This is a separate distribution type;
-   the checks for normal `release` entries are unchanged.
+   the checks for normal `release` entries are unchanged. Build-yourself is only for ports of **discontinued**
+   products (2026-10-29). A port of firmware from a product still on sale is not listed in either form without the
+   manufacturer's written permission; the author can write an independent engine instead (see #612).
+
+## Keeping the old address alive after a move (tools/catalog_mirror.py, 2026-10-20, offline tests only)
+After the repo changes owner the old Pages address stops answering, but installed copies of the desktop app and `mpc-store.sh` still
+read it. `tools/catalog_mirror.py` turns the built site into a copy for that address: the data files (`catalog.json`, `catalog.tsv`,
+`patches.json`, `apps.json`, `feed.xml`, `mpc-store.sh`, `sync.sh`, `plugin_list.awk`) verbatim, every HTML page as a redirect to the
+same page at the new address. The `mirror` job of `catalog.yml` commits it to the repo named in the variable `CATALOG_MIRROR_REPO`
+(for example `sd88me/sd88me.github.io`, whose Pages serves `<folder>/` at `sd88me.github.io/<folder>/`; checked with a scratch folder on
+2026-10-20). It does nothing while that variable is empty. Setup: a deploy key with write access on the hosting repo, its private
+half in the secret `MIRROR_DEPLOY_KEY`; optional variable `CATALOG_MIRROR_DIR` (default: this repo's name).
 
 ## Architecture
 ```
@@ -32,17 +47,68 @@ vst-release.yml  --release-->   nightly + on-dispatch workflow:       device scr
 ```
 
 ### Registry entry (`plugins/<id>.json`, hand-written once)
-`id`, `name`, `author`, `repo` (owner/name), `kind` (instrument | effect), `license`, `summary`, `screenshot`
-(optional `https://` URL; the site ignores anything else), `asset_pattern` (default `*-mpc-armv7.zip`), `homepage` (optional),
+`id`, `name`, `author`, `repo` (owner/name), `kind` (instrument | effect), `license` (an SPDX ID, or IDs joined by `AND`/`OR` when the zip
+bundles a program under another licence, e.g. `MIT AND Apache-2.0`: open when every ID is), `summary`, `screenshot`
+(optional `https://` URL; the site ignores anything else), `asset_pattern` (default `*-mpc-armv7.zip`), `homepage` (optional), `tip` (optional, an https link to the developer's tip jar: ko-fi.com, buymeacoffee.com, github.com/sponsors, patreon.com, liberapay.com, paypal.me or opencollective.com; the card popup shows a "Tip" button next to Video), `youtube` (optional, a `youtube.com` or `youtu.be` https link to a video or playlist about the plugin: the
+catalog page's plugin popup shows a Video button next to Copy link; anything else fails the registry check),
 `tier` (optional, only `"experimental"`) and `featured` (optional bool); see Trust tiers below. `flags_reviewed` (optional list of
-risky-call categories a maintainer has looked at, e.g. `["network"]` for a remote-control plugin; see Validation). Nothing versioned.
+risky-call categories a maintainer has looked at, e.g. `["network"]` for a remote-control plugin; see Validation), `collection` (optional, see
+Collections below), `devices` (optional: the only devices it is for, today just `"mpc-sample"`; see "Device-limited entries" below),
+`min_os` (optional, only `"3.10.1"`, or `"1.3"` / `"1.4"` on an entry limited to the MPC Sample alone, see below: the author supports only MPC OS 3.10.1 and later. The Plugin Manager does not offer it on 3.9.1 and
+earlier, the site shows "MPC OS 3.10.1 and later", and `catalog.json` / `catalog.tsv` (25th column, `-` when unset) carry it. Older Plugin
+Managers and installers don't know the field and still offer it there, where it installs the 3.9.1 way: an opt-out from support, not a
+block. Added 2026-11-13). **On a Sample-only entry** (`"devices": ["mpc-sample"]`) `min_os` is the oldest MPC Sample *firmware* instead
+(`"1.3"` or `"1.4"`: the Sample numbers its firmware itself, "MPC Sample 1.3.0", not MPC OS 3.x). The site shows
+"Firmware: MPC Sample 1.4 and later" in the popup; `catalog.json` and the TSV carry it in the same field. It is an opt-out from support, as
+above, not a block, and is declared by the author, so it is not evidence the plugin works there (that is `tested.json`). Added 2026-12-03,
+offline: unit tests; no client reads it yet. Nothing versioned.
+`catalog/added.json` (`{"<id>": "YYYY-MM-DD"}`) records when each entry joined the catalog, for the site's "Newest in catalog" sort and
+its "New in the catalog" row. Backfilled 2026-10-24 from the first commit that added each registry file. The maintainer step of adding a
+line on merge was missed for 315 of 466 entries by 2026-12-07 (they showed their oldest release date instead), so they were backfilled
+the same way, and since then no step is needed (offline: `AddedDateTest`): the nightly build (`added_with_previous`) gives an entry
+without a line the date the published catalog (`--previous`) gave it, and an entry the published catalog does not list yet today's
+date. A line in `added.json` still wins, for a correction. Without a readable `--previous` the build falls back to the oldest release.
 
-Length limits (checked by `tools/catalog_build.py`): `summary` at most 350 characters and `tags` at most 8, so cards and the page stay
-readable. Put the full feature list in the repo README. Maintainers may edit a summary or tags for length and consistency, but do not
+Length limits (checked by `tools/catalog_build.py`): `summary` at most 350 characters and `tags` 2 to 8 (since 2026-12-07; see "Tag
+vocabulary"), so cards and the page stay readable. Put the full feature list in the repo README. Maintainers may edit a summary or tags for length and consistency, but do not
 change claims about testing or safety without the author.
 
+### Collections (2026-11-02; live 2026-11-02 (catalog build #770, checked on the published catalog.json, feed.xml and page))
+One repo can publish many entries (22 from `mmiroshnikov/mpc-airwindows`, 20 more in PR #685 from `Bombest-Audio/op1-fx`), which floods
+the grid. A **collection** shows them as one card. `catalog/collections/<id>.json` holds `id`, `title`, `author`, `repo`, `summary` and an
+optional `https://` `screenshot`; each member entry adds `"collection": "<id>"`. Members are otherwise unchanged: own release, versions,
+checks, `tested.json` tier, uid and download; `catalog.tsv`, the installer and `catalog_check.py` do not know about collections.
+- **Rules** (`catalog_build.py`, `load_collections`): the collection file must exist, every member's `repo` must equal the collection's, a
+  collection needs at least 2 members, and its `summary` has the plugin limit (350 characters).
+- **Suites across repos (2026-11-14, offline; `test_a_suite_spans_one_authors_repos`):** an optional `repos` list lets one author's
+  plugins kept one per repo form a collection. A member's `repo` may be the collection's `repo` or one listed in `repos`; a member from
+  `repos` must have the collection's `author`, so the list cannot pull in someone else's plugin. `catalog.json` carries `repos` on the
+  collection. Nothing changes for installers, `catalog.tsv` or the per-repo N-entry rule.
+- **N-entry rule (N = 5, `MAX_UNCOLLECTED`):** more than 5 entries sharing a `repo` **and `author`** without a `collection` fails
+  `--check-registry`, and so CI. Counted per author so that a repo hosting a few ports credited to different authors is left alone:
+  `sd88me/mpc-vst-TR-MPC` lists 4 drum machines by athousanddetails beside 2 plugins by sd88me, which are not one set and stay separate
+  cards. When the rule was added (2026-11-02) two repos were over it and got collections: `mpc-airwindows` (22 entries) and
+  `airwindows-collection` (`sd88me/mpc-vst-airwindows`, 11).
+- **First live build (2026-11-02, run #770):** 182 plugins on 148 cards, both collections listed (Airwindows Singles: 22 effects, Verified;
+  Airwindows Collection: 11 effects, Listed), the TR-MPC entries as separate cards, `catalog.tsv` unchanged, the Airwindows Collection 0.1.0
+  release as one feed entry ("11 plugins updated"), `p/c/<id>.html` share pages and the "Part of" breadcrumb present. Checked on the copy the
+  build pushes to `open-mpc/open-mpc.github.io`, loaded in headless Chromium.
+- **`catalog.json`:** `collections[]` with members, kind counts, best member tier, total downloads (`docs/CATALOG_SPEC.md`).
+- **Site:** one card per collection (its screenshot, else a collage of up to four member screenshots; title, author, Collection badge,
+  "13 instruments · 7 effects", best tier, the first member chips and +N, View all and Source). It shows under each tab its members cover,
+  with counts and chips for that kind, and sorts by its best member tier and its most downloaded member's downloads. (2026-11-05, offline: grid cards fold their Details by default and show downloads in a bar under the title; a collection's community figures and downloads are its best member's, not a sum, 2026-11-06: a sum let a 100-plugin collection outrank any single plugin; `catalog.json` still carries the total.) Search and filters match the members and list the ones that
+  match; a search for the collection's title lists all of them. `#c=<id>`, shared as `p/c/<id>.html`, opens the collection view:
+  members by kind, each with its install checkbox and a Pick all per group, feeding the same install list. A member's popup and its
+  `p/<id>.html` say "Part of <title>". Entries without a collection look as before.
+- **Feed:** members of a collection released on the same day and channel are one `feed.xml` entry ("<title>: N plugins updated").
+- **Per-plugin feeds (2026-11-05, offline):** `feed/<id>.xml` is an Atom feed of one plugin's releases (not yanked, newest first, at most 30, a beta
+  marked, the release notes as the summary), with the same entry ids as `feed.xml`. A plugin's popup has a "Follow updates" button linking to it,
+  and its share page advertises it with a `<link rel="alternate">`. A reader gets a new entry for every release or revision. A collection has its own feed,
+  `feed/c/<id>.xml` (same-day member releases are one entry, as in `feed.xml`), linked from the collection popup's "Follow updates" button.
+
 ### Distribution types
-`distribution` in the registry entry: `release` (default; everything above) or `build-yourself`.
+`distribution` in the registry entry: `release` (default; everything above) or `build-yourself`. `build-yourself` is limited to
+ports of discontinued products (rule 6 above); today's two entries, Monomodule and Machinemodule, are discontinued Elektron hardware.
 
 A **build-yourself** plugin's build embeds firmware-derived code or data (for example the DSP statically recompiled from
 the user's own Elektron OS file, plus ROM samples), so the built `.so` and its installer zip can never be published
@@ -73,13 +139,20 @@ list. Each plugin gets a `tier` in `catalog.json`, computed by `catalog_build.py
 (`"tier"` accepts only `"experimental"`); `"featured": true` is a maintainer pick, ignored while experimental. The site hides
 Experimental by default (the Tier filter and a "Show them" link reveal it), badges Verified and Experimental cards only (2026-10-11:
 Listed is the unlabelled middle, still computed and filterable as "Not yet verified"), and the default sort,
-"Recommended", is featured, then tier, then (2026-10-14, offline) Verified on both generations before one, newest hardware-test
-date, downloads, and finally name. Verified is split by device generation (2026-10-12, offline: unit tests and a
+"Recommended", is featured, then evidence points, with experimental always last (2026-11-05, offline; maintainer decision: people reporting a plugin works count
+for more than the author's own record). A complete Verified plugin (every generation it ships verified: a Gen1-only build tested on Gen1, a
+Gen2-only build tested on Gen2, or a dual build tested on both) is worth 3 points, a dual build verified on one generation 1.5, Listed 0.
+With the community service reachable (public since 2026-11-06), each person who reported the newest release working adds 1, a person who only reported an older release
+0.25, each like 0.2, and (trending, 2026-12-01, offline) each person who reported it working in the last 7 days 2.5 more, counting at most 6 people (weights raised the same day from 0.1, 1.5 and 4), so 4 people confirming a Listed plugin beat a Verified badge with no reports, and 2 do not. Without community counts the
+order is the old one (complete Verified, partly verified, Listed). Ties go to the newest hardware-test date, downloads, and finally name. Verified is split by device generation (2026-10-12, offline: unit tests and a
 headless-browser check): `verified_on` in `catalog.json` lists `gen1` and/or `gen2` (`verified_on` in `catalog_build.py`). A `tested.json`
 entry whose `device` names Gen2 counts for `gen2`, and only when that version has an aarch64 build; any other entry counts for `gen1`.
 The card shows one badge per generation ("Verified Gen1", "Verified Gen2"), the Tier filter has "Verified on Gen1" and
 "Verified on Gen2", and the quality bar asks for a Gen2 test (`tested-gen2`) when a Gen2 build has none. The tier itself stays one
-value (verified on either generation), so the sort is unchanged. Catalogs built before the field read a verified plugin as Gen1. Catalogs built before the field read as `listed`. Deliberately not done:
+value (verified on either generation), so the sort is unchanged. Catalogs built before the field read a verified plugin as Gen1.
+Since 2026-11-05 (offline: unit tests and the headless-browser check) the MPC Sample has its own: a `tested.json` entry whose `device`
+names the MPC Sample counts for `sample` (on a version with an aarch64 build, which is what the Sample runs), not for `gen1` as before,
+with a "Verified Sample" badge and a "Verified on MPC Sample" Tier filter option. Catalogs built before the field read as `listed`. Deliberately not done:
 star ratings, comments, upvotes (few users, needs a backend and moderation; if wanted later, compatibility reports through
 GitHub Discussions that feed `tested.json` fit the static model better, with any vote count only a tiebreaker inside a tier).
 
@@ -87,16 +160,30 @@ GitHub Discussions that feed `tested.json` fit the static model better, with any
 `catalog_build.py` lists, per plugin, the bar items it does not meet yet (`bar_missing`, texts in `catalog.json` `bar`; `BAR` and
 `bar_of`): no stable release, no screenshot, no skin, CPU verdict FAIL, no CPU bench figure, no `tested.json` entry for the newest
 release. The card shows them in a collapsed "To improve this listing". Informational only: it changes no tier and hides nothing.
-The build log prints how many plugins miss each item. Plan and next steps: `docs/CATALOG_QUALITY.md`.
+The build log prints how many plugins miss each item. Since 2026-11-09 (offline) two items come from the plugin's GitHub repo:
+`issues-unanswered` (an open issue waiting more than 60 days with no reply) and `archived`; the same read gives the popup's
+Maintenance row (`maintenance` in `catalog.json`). Plan and next steps: `docs/CATALOG_QUALITY.md` (step 5, unsupported plugins).
+**Breakage dry run (2026-11-09, offline):** the build also writes `breakage.json`, the Verified plugins whose newest version would lose
+Verified under step 5b (confirmed by the author's label, `catalog/confirmed.json`, or 3 people on one device and MPC OS with 30 days of
+silence). It changes nothing yet.
 
 ### Zip manifest (`mpc-plugin.json`, generated by `release.py`)
 `schema`, `id`, `uid` (VST uid), `name`, `version`, `so` file, `skin` dir, `kind`, `armv7`, `max_glibc`, `cpu`
-(bench verdict), `requires` (firmware/MockbaMod notes), `source_repo`, `license`, `param_compat` (the X in X.Y.Z:
+(bench verdict), `requires` (firmware notes), `source_repo`, `license`, `param_compat` (the X in X.Y.Z:
 bumping it breaks saved projects), `sha256` of every file. `INSTALL.md` stays for humans.
 
 ### Gen2 (aarch64)
 A version may also have a `*-mpc-aarch64.zip` on the same release (arch `aarch64`, same id/uid/version). It is listed under the same
 registry entry as `versions[].assets.aarch64` with `gen2: true`; `url`/`sha256` stay the armv7 asset. `catalog.tsv` carries the aarch64 zip in three trailing columns (size, sha256, url). A plugin with only a Gen2 build (`asset_pattern` for `*-mpc-aarch64.zip` alone) is `gen2_only: true`, with `-` in the armv7 columns. See [GEN2.md](GEN2.md).
+
+### Releases with only an Akai SDK zip (2026-11-13, offline: unit tests)
+A registry entry (no `asset_pattern`) whose release carries only `*-mpc-sdk.zip`, Akai's one-folder format, is converted by
+`catalog_build.py` with `tools/sdk_release.py` into the per-build zips every client installs (MPC OS 3.9.1 registration included; the
+SDK zip is still listed under `assets.sdk`). The converted zips are uploaded once by the catalog workflow to the `sdk-converted` release
+of this repo (`<id>-<version>-<asset id>-mpc-<arch>.zip`) and reused from there by every later build, so the listed URLs and checksums
+never change. A conversion that fails is reported like any bad release. A Gen2-only SDK release (no 32-bit binary) is refused: release it
+with `vst-release.yml` `sdk_project` and `asset_pattern "*-mpc-aarch64.zip"`. Developers who run `vst-release.yml` with `sdk_project`
+publish the per-build zips themselves and are not converted.
 
 ### Generated `catalog.json`
 Per plugin (`distribution: release`): registry fields + `versions[]` (newest first, last N kept): `version`, `date`, `url`, `size`, `sha256`,
@@ -106,7 +193,7 @@ Versioned schema (`"schema": 1`) so the site and installers can evolve without b
 
 ### Validation (CI, per new version)
 Zip layout matches the spec; manifest matches the registry (`id`, `uid`, repo); `.so` is ARM ELF with
-GLIBC <= 2.36 (above 2.32 it is listed as MPC OS 3.x only); `install.sh`/`uninstall.sh`/`plugin_list.awk` are identical to this repo's canonical copies (or a
+GLIBC <= 2.36 for armv7 (above 2.32 it is listed as MPC OS 3.x only) and <= 2.39 for aarch64 (Gen2 runs MPC OS 3.x only); `install.sh`/`uninstall.sh`/`plugin_list.awk` are identical to this repo's canonical copies (or a
 diff is flagged for manual review); checksums match; `uid` and `file=` name don't collide with any other catalog
 entry; license file present. This reuses code already in `tools/release.py`.
 Risky calls (2026-10-11, offline: `tools/test_catalog.py`): every ELF file in the zip has its imported functions read from
@@ -120,10 +207,186 @@ categories ("Catalog: <id> flagged for review (network, runs programs)"). Closin
 version with the same categories opens nothing, new categories open a new issue (2026-10-11, offline tests only; the first run
 opened one issue per version, 70 in all, which this replaced).
 
+### Device-limited entries (2026-11-05, offline: unit tests, Go tests, the site browser test)
+The MPC Sample (AC50) runs MPC OS on aarch64, so it takes a release's Gen2 zip, but it is not a Gen2 MPC: an addin written for its
+screen (the draw handler, the rack) loads and does nothing on a Live III. A registry entry can say so with `"devices": ["mpc-sample"]`
+(`DEVICES` in `catalog_build.py`; unknown ids are refused). Then:
+- `catalog.json` carries `devices`, and `catalog.tsv` a `devices` column (24th, comma list, `-` for every MPC).
+- The site shows "MPC Sample only" in place of the Gen2 tag, and a Devices row in the popup. Its Download menu has one item, named for
+  the device ("MPC Sample, MPC OS 3.10 or earlier"), with no Gen1 item (2026-11-06, offline: the site browser test).
+  Every card with a build also shows three fixed pills under the version (Gen1, Gen2, OS 3.10.1+): dark when the newest release
+  has that build, faded when not. The Download menu holds the files: MPC OS 3.10.1 or later (the `-mpc-sdk.zip`), then Gen1 and Gen2 for MPC OS 3.10 or earlier. The card's badge is the device
+  label, so its `tags` should not repeat it (no `mpc-sample` tag).
+- The catalog page has a device switch above the section tabs, "MPC / Force" | "MPC Sample", each with its catalog-wide count (2026-11-06,
+  offline: the site browser tests). MPC / Force (the default) hides the entries limited to the Sample. MPC Sample lists only entries with
+  evidence for it (maintainer decision 2026-11-06): made for the Sample (`devices`), Verified Sample (`tested.json`), or reported working on
+  an MPC Sample through the community service (its `sample` count). A Gen2 build alone is not enough. While nothing qualifies, the view says
+  how to add a report. The Gen1/Gen2 Device filter is hidden there; the choice is in the page address (`#plat=sample`) and survives Clear
+  filters; the plugin tabs' counts and the "N of M" line follow the switch. "MPC Sample" is in the Works for me device list.
+- **Sections and the device switch (2026-11-23, offline: the site browser tests and screenshots, not yet published).** The page's top row is
+  now sections: Plugins, Addins, Alt OS, Device patches, Companion apps. Inside Plugins a second row picks the kind (All, Instruments, MIDI,
+  Effects); All no longer includes addins, which are their own section on the same grid and filters. The device switch sits inside the
+  open section (Plugins, Addins, Alt OS; not Device patches or Companion apps), labelled "Device", with that section's counts. A section
+  with nothing in it for either device is hidden (Alt OS while `alt_os.json` is empty), so tabs do not come and go with the switch. The
+  Alt OS tab keeps its name; its intro says "MPC Sample OS" under the Sample. The choice is remembered in the browser (`localStorage`
+  key `openmpc.device`); a link's own `plat=` wins. Old links keep working: `#tab=` values are unchanged (`all`, `instrument`, `midi`,
+  `effect`, `addin`, `patches`, `apps`, `altos`).
+  Later the same day (offline, same tests): the device switch sits at the right end of the section's first row (beside the kinds in
+  Plugins); the filter row is Search (short), Tag, Sort by and a "More filters" button that opens Style, Developer, MPC OS, Device
+  and Tier (it opens by itself when a link carries one of them, and shows how many are set). Inside a kind (and in Addins) the
+  styles that kind has on the chosen device show as chips; styles with one entry fold behind "+N more". The Style dropdown stays
+  in step with the chips. (Since 2026-12-07 the chips also show under All, and both rows fold to one line: "Finding things at 500 entries".)
+  Tags are chips too (no Tag dropdown): the tags present in what the section, kind, device and style leave, used by two or more of
+  them, ten at a time ("+N more"), counted without the tag filter itself so you can move from one tag to another; chosen tags show
+  pressed, several must all match, "Clear tags" drops them (2026-11-23, offline: `filters_browser_test.py`).
+- `mpc-store.sh` lists it as `[only for: mpc-sample]` and skips it (not an error) on other devices; the desktop app refuses it there
+  (`CatPlugin.ForDevice`) and marks it. Both tell the Sample by its settings file (`MPC Sample.settings`); `MPC_STORE_DEVICE` overrides.
+- The quality bar asks for a Sample test (`tested-sample`) instead of Gen1 and Gen2 ones.
+- **Dependencies:** an entry may depend on a device-limited one only if it is limited to those devices too. `--check-registry` refuses
+  the registry dependency otherwise, and the builder hides a version whose dependency (registry or zip) is only for devices it is not
+  limited to, with the reason, so no installer can be asked to fetch a Sample-only addin for a Live III. The rack depends on the draw
+  handler (`sample-draw-handler>=0.3.0`), both Sample-only. A plugin with a Sample page (`"sample_page"`) does not depend on the draw
+  handler: the page is optional and the plugin works without it everywhere.
+
+### Dependencies, requirements and addins that may break each other (2026-10-26, offline: unit tests, Go tests, the desktop addin UI test, the site browser test)
+- **Dependencies and conflicts** (declared, CATALOG_SPEC.md "Dependencies"): a version can need other catalog plugins
+  (`percolator>=2.0.0`, `machinemodule-gen2=same`) or conflict with some. The author declares them in the zip (`release.py --depends/--conflicts`),
+  or a maintainer in the registry entry when the zips don't. The builder hides a version, per device generation, whose dependencies the catalog
+  can't satisfy, and gives each dependency a version to install. Both installers add what is missing (or update what is too old) to the batch and
+  say why, and refuse a conflict, a downgrade, a major update brought in for a dependency (`mpc-store.sh --major` allows it), or removing what
+  an installed plugin needs, unless forced. The site's popup has a "Depends on" row
+  linking to the other entry, and a "Conflicts" row. Registry entries carry five today: Incipience Out, Percolator Out, Machinemodule Tap (Gen2),
+  TR-MPC Tap FX and Daemon Listen each need their host plugin (found by reading every catalog summary and README, 2026-10-26).
+- **`requires`**, the author's one line from `release.py --requires`, was in every zip manifest but shown nowhere. It is now on each version
+  record, a "Needs" row on the card, and printed by `mpc-store.sh` (`NEEDS:`) and the desktop app before installing. Some say another plugin must
+  be in the same project; those are now also declared as dependencies (above), and `requires` stays for what isn't a catalog plugin.
+- **Addins that may break each other**, computed, never declared: `catalog_check.py` records the functions each addin's library defines
+  (`hooks`) and whether it looks like it passes a hooked call on (`chains`: it imports `dlsym` or `dlvsym`, and doesn't both import
+  `dlopen` and name `libasound.so`). In `LD_PRELOAD` the first definition wins, so two addins that define the same function work together
+  only if the first hands the call on, which is how the remote addin once hid hwremap's hooks (NOTES.md, 2026-10-12/13).
+  `catalog_build.py` (`hook_overlaps_of`) lists a pair (`shares_hooks`, `overlaps.json`) only when they share a function **and** one of them
+  doesn't chain. Such a pair is shown on both cards, warned about by both installers when the other is installed or chosen, and gets one
+  catalog issue (closing it is the review). The import check is a heuristic: it can't see how each hook is written. A name overlap between
+  two addins that both chain is not shown: usb-audio, skipback and force-link-audio all replace `snd_pcm_writei` and all chain, so on the
+  published releases (2026-10-26) nothing is listed. A first version that warned on every overlap was dropped the same day as noise.
+  Not caught: a conflict with something outside the catalog (a firmware or launcher addon), and an addin that replaces `dlsym` itself, which changes
+  how every other addin finds the next function (commander, fixed 2026-10-13).
+
+### Alternative OS entries (2026-11-22, offline: unit tests and a headless-browser check; no entries yet)
+Issue #958 (RHYTHMER OS) asked to list a replacement OS for the MPC Sample, which fits none of plugins, device patches or companion apps.
+The maintainers agreed to a separate tab with its own manifest. The same rules suit upcoming alternative OS for the standalone MPCs,
+so it is one list, `catalog/alt_os.json` (named "alternative OS", not firmware: these run on the stock kernel and system and only take
+the MPC app's place) (`device` `mpc-sample` or `mpc`; fields: CATALOG_SPEC.md "Alternative OS"), checked by
+`tools/alt_os_check.py`, on one tab that follows the device switch (MPC Sample OS / Alt OS). The rules follow the requirements proposed in that issue, mapped onto what the catalog already checks:
+a device report (as `tested.json`), pinned stock firmware (as `mpc_md5` in `patches.json`), a pinned zip and sha256, no root filesystem
+writes and a stock Sample without the card, a way to skip it at boot, stock user data left alone, full source and cleared content
+(principle 6), bundled catalog plugins pinned by hash, and root / kernel modules / USB gadget / network services declared and reviewed by a
+maintainer (`flags_reviewed`, as for plugins), all shown on the card. The catalog installs nothing from this tab. Open: whether entries need
+an Experimental tier, and whether bundled plugin hashes should be checked against the plugins' releases at build time (today only the id is).
+
+### Other sources: link-only listings (2026-11-23, offline: unit tests and headless-browser checks; no listings yet)
+Closed-source and paid plugins can be listed as links to the developer's own site, never installed (policy: `POLICY.md`, "Other sources";
+fields: `CATALOG_SPEC.md`). They are kept apart from the registry on purpose: their own directory (`catalog/listings/`) and their own
+output (`listings.json`), so no installer or Plugin Manager can be offered one, even through a bug in a client or the build
+(`catalog.json` is byte-identical with or without listings, tested). On the site, Other sources is a section at the right of the section
+row, shown only when built with `--other-sources` and a listing exists; cards have a grey "Visit developer's site" button (red stays for
+what the catalog installs). While Plugins is searched or filtered, a line says how many listings match the same search, style or tags.
+The section has the same controls as Plugins (2026-12-02, offline: headless-browser test): search, kind, price, Sort by (as listed, name, developer, price with free first, kind, source) with a reverse button, Style, Tag, Developer and Source filters, and Clear filters. Listings carry no downloads or dates, so those sorts do not exist here; the choices are not in the URL hash.
+Not built yet: a nightly check of `shop_url` links, a "not working on MPC OS x.y" marker for the 30-day rule (until then a maintainer edits the summary or delists), and maintainers' device tests shown on the card.
+
+### Free closed-source plugins: `catalog/closed/` (2026-12-12, offline: unit tests and headless-browser checks; no entries yet)
+Free plugins whose source is private can be listed so that Plugin Manager installs them (policy: `POLICY.md`, "Free closed-source
+plugins in Plugin Manager"; design: `CLOSED_SOURCE.md`). Unlike an Other sources listing, the catalog converts and installs them.
+
+**To submit one:**
+1. Put one Akai SDK zip (`*-mpc-sdk.zip`: one `<Maker> - VST - <Name>/` folder with `plugin.json` and the skin) on a release of a
+   public GitHub repo. The repo may hold no source. The release carries no per-build zips (`*-mpc-armv7.zip`, `*-mpc-aarch64.zip`)
+   and no `install.sh`, in it or inside the SDK zip: OpenMPC converts the zip with its own installer (`tools/sdk_release.py`).
+   `plugin.json` needs a four-character or hex `uid`, and `file32` (32-bit: the Gen1 MPCs and the Force), `file64` (64-bit:
+   Gen2) or both. Neither is required on its own; the plugin is offered only to the devices it has a build for.
+2. Open a PR adding `catalog/closed/<id>.json`: the fields of a `catalog/plugins/` entry plus `"source": "closed"`,
+   `"license": "LicenseRef-Freeware"` (or your own `LicenseRef-...`) and `"min_os": "3.10.1"`. `kind` is `instrument` or `effect`.
+   Not allowed: `asset_pattern`, `source_available`, `flags_reviewed`, `depends`, `conflicts`, `collection`, `devices`, build-yourself.
+3. Open the PR from the account that owns the release repo or can write to it (or confirm the entry in that repo), and have issues
+   enabled there or a contact on your `homepage`. Support expectations: `POLICY.md`, the same section.
+4. Submitting the entry gives OpenMPC permission to host the converted zips on this repo's `sdk-converted` release.
+   A free Other sources listing of the same plugin is removed in the same PR.
+
+The build writes these to `catalog-closed.json`, never to `catalog.json`. A plugin folder or `uid` that an open plugin already uses
+hides the version (it would be installed over that plugin). Checksums, `tested.json`, `yanked.json` and the failing-release issue work
+as for any entry. The binary's risky calls are recorded as each version's `flags` and shown on the card; no review issue is opened.
+A new version needs a new release tag: a converted zip is made once per SDK zip and never replaced.
+
+### Fixed styles (2026-11-23, offline: unit tests, the registry check and the site browser tests)
+The site's style chips only help if styles split the catalog: before this, 89 of 153 instruments said `synth` and effects used 28
+free-form styles, half of them on one or two entries. `catalog/styles.json` holds one fixed list per kind (instrument 13, MIDI 4, effect
+13, addin 3, after Schwung's taxonomy), each with a label and the old styles it replaced; `check_entry` refuses a style that is not on
+the list for the entry's kind (MIDI means an instrument with `role: "midi"`). All 319 entries were moved over with `tools/style_map.py
+--apply` (old style, else tags, else a short reviewed override list; `--summary` gives the counts: instruments Polysynth 25, Drum
+machine 21, Sampler & rompler 17, Macro & hybrid 16, Mono & bass 14, Wavetable 14, ...). The site shows the labels. A new style is a
+PR to `styles.json`. Since 2026-12-07 `style` is required (one entry, HEADDRUMZ KNOCK, had none and got `dynamics`).
+
+### Tag vocabulary (2026-12-07, offline: unit tests, the registry check and the site browser tests)
+At 466 entries and 58 listings the tags had drifted: 637 distinct tags, 361 of them on one entry, spelling variants that split one
+filter in two or three (`lo-fi`/`lofi`, `physical-modelling`/`physical-modeling`, `poly`/`polyphonic`/`polysynth`,
+`analog-modelling`/`analog-modelled`/`analog-model`), tags that repeat what the catalog already knows (`synth` on 39, `midi` on MIDI
+plugins, `gen2`, `collection`, a reverb tagged `reverb`), and 70 entries and listings with 0 or 1 tag. A tag chip only helps if every
+plugin it should find carries it.
+- **`catalog/tags.json`**: every allowed tag, in groups with labels (Type & technique, Sounds like, Character, Features, Inspired by,
+  Built on, Genre & scene); `aliases` (a variant and the tag to use instead); `retired` (tags that repeat the kind, the device generation
+  or the collection, never valid). 538 tags after the cleanup.
+- **Rules** (`catalog_build.tag_problems`, used by `check_entry` for registry entries and by `catalog_listings.py` for listings): a tag
+  must be in a group; an alias is refused with the tag to use; a retired tag, or one equal to the entry's own kind, style or MIDI role, is
+  refused; no repeats; at most 8; a registry entry needs `style` and 2 to 8 tags (a listing has no minimum). An unknown tag's error names
+  the closest tags; a new tag is added to its group in the same PR.
+- **`tools/tag_map.py`**: applies `aliases` and drops retired and own-kind/style tags (`--apply`), prints what would change (default)
+  or the counts (`--summary`), and rewrites `tags.json` with the tags in use (`--write-vocab`). Run on 2026-12-07: 323 files changed; the
+  70 thin entries and listings got tags by hand from their summaries. `suggest()` lists vocabulary tags (and aliases) the name or summary
+  mentions and the entry lacks, only tags 2+ entries carry, minus words that mislead in summaries ("Akai MPC", "MPC pads", "port").
+- **PR check**: `catalog_precheck.py` adds two notes per entry, its tags with their groups and the suggested ones (never a failure).
+- **Site** (`index.template.html`, `catalog_site.py` `tag_groups()`, which puts the groups and aliases in the page): the tag chips show the
+  10 most used as before; "+N more" now lists every tag under its group's label. A tag filter also matches the style of the same name, so
+  `#tags=reverb` finds the Reverb-style plugins (which no longer carry the tag) and the multi-effects tagged `reverb`. Search splits on
+  spaces and needs every word somewhere (name, developer, style and its label, tags, summary, collection title) in any order; a hyphenated
+  word is one phrase (`lo-fi`), and a word that is an alias also matches its tag (`lofi`, `echo`, `warmth`). Under Recommended a search
+  lists the best match first: a word in the name, then in the tags or style, then anywhere. The card's style tag shows its label.
+
+### Finding things at 500 entries (2026-12-07, offline: `filters_browser_test.py` and a check on the published catalog.json)
+- **Developer view:** the "by" line on every card and collection card links to `#dev=<name>` (the Developer filter). While it is set, a
+  header above the grid gives the developer's plugins by kind, collections and total downloads, their tip jar (the first valid `tip` of
+  their entries), a GitHub link (the repo owner spelled like the developer's name, else the owner of most of their repos: sd88me has 2
+  repos under open-mpc) and "All developers" to clear it.
+- **New in the catalog:** on the plain view (no search, filter, tag or other sort) a folding section above the grid, open by default and
+  remembered per browser (`localStorage` `openmpc.newOpen`): "N in the last 7 days" and a sideways strip of up to 16 small cards
+  (screenshot, name, developer, style, "Added today / yesterday / N days ago") for the plugins added in the 7 days before the newest
+  `added` date, newest first, with the tab, device and tier rules of the grid; the last card switches to "Newest in catalog". 66 entries
+  on the published catalog of 2026-12-07.
+- **One-row chip rows:** the Style and Tags rows show the chips that fit on one line (pressed ones always) and end with "+N more" on that
+  line (`fitRow`, run again on resize; on a phone, where a row doesn't wrap, the chips past the right edge fold the same way). "+N more"
+  opens the whole row (tags under their groups) and "Fewer" folds it. Style chips now show under All too (every kind's styles with their
+  counts), to jump to a style from there.
+- **Load more:** the grid shows 60 cards (`GRID_PAGE`), then "Show 60 more (N left)". Any change of search, filter, tag, tab, device or
+  sort starts again at the first page; picking plugins for the install list doesn't.
+- **Similar plugins:** the popup ends with up to six plugins of the same kind (MIDI with MIDI, addins with addins) scored by the same
+  style (3) and each shared tag (2), at least 4 points (3 for an entry without tags), not from its own collection and not experimental
+  unless it is, ties in the Recommended order. It relies on the tag vocabulary above: shared tags only mean something once spellings agree.
+
+### Reuse by other lists and tools (2026-11-23, no code change)
+`catalog.json` is public and other projects read it: plugin managers, mirrors, community lists, some nightly. One in the wild (checked
+2026-11-23, public repos only) takes the `repo` of every non-experimental, non-build-yourself entry as its starting list, merges it with
+what it already had and never drops a repo, so a plugin we delist or yank can stay on that list; it credits OpenMPC only in a code
+comment. The conditions for reuse are written in `catalog/README.md` "Reusing the catalog: terms": visible credit with a link, honour
+delists, yanks and `experimental`, don't present our review as theirs, don't copy listing content. Why credit is a condition: the
+catalog's value is the maintainers' review and validation (what the registry, `CATALOG_REVIEW.md` and CI do), not the file format.
+What we can and can't do: the entries are facts about other people's plugins, so we can't restrict listing a repo as such; what we
+ask for is credit for the compilation and the review, and that our removals are respected. We don't gate or change `catalog.json`
+for this, since installers read it. A formal data licence (for example CC BY-SA 4.0 on the catalog data, with an attribution field in
+`catalog.json`) would make the credit rule stronger and is a maintainer decision (open): see Risks and open questions.
+
 ### Site
 Generated static HTML (`tools/catalog_site.py`, no JS framework): searchable/filterable grid, a page per plugin
 (screenshot, description, version history, install steps, source link, checksum, tested-on), a "recently updated"
-feed and an Atom feed. Fast-moving plugins are handled by the version list and the stable/beta channel split.
+feed and an Atom feed. A collection is one card with its own view (Collections above). Fast-moving plugins are handled by the version list and the stable/beta channel split.
 
 ### Installer / updater (later, optional)
 Same JSON, thin clients: (a) a BusyBox shell script on the device (`list`, `install <id>`, `update`, `remove`)
@@ -144,7 +407,7 @@ downloads and pushes over SSH, like Schwung's. Both must: verify sha256, show th
   tarball and chosen modules and deploys with scp; plus an on-device Go web manager (`schwung-manager`) that
   refreshes the catalog and updates modules. Not Electron, despite the chat.
 - **Take:** copy the taxonomy idea (kind, subcategory, tags), download counts, and `min_host_version` (ours: min
-  MPC OS version / MockbaMod). Where we go further: checksums and a validated manifest, because our installer runs
+  MPC OS version). Where we go further: checksums and a validated manifest, because our installer runs
   as root and edits `MPC.settings`. Our catalog is per-plugin files (PR-friendly, no merge conflicts) instead of
   one big JSON.
 
@@ -169,7 +432,7 @@ here first and move to its own repo (recommended, for community ownership) once 
 - [x] `vst-release.yml` runs the validator; new inputs `plugin_id`, `license`, `requires` (2026-09-29; runs in CI on every port release).
 - [ ] Port template repo (`vst.json`, `build.sh`, release workflow, `tested.json` stub, README) so a new plugin is
       catalog-ready from its first commit. Document in `PORTING.md`.
-- [x] Back-fill (2026-10-02): the existing ports have catalog-conformant releases (portable layout, glibc 2.31): Acid 1.0.3, Crate Digger 1.1.5, Dexed (DX7) 1.0.4, JV-880 1.0.5, Maze Voice 1.0.1, Maze Sequencer 1.0.1 (its 1.0.0 is kept as a pre-release, MPC OS 3.x only), each device-tested on a Force before publishing. Euclidier is parked (0.5.0 spawns the MockbaMod add-on binary) and not listed.
+- [x] Back-fill (2026-10-02): the existing ports have catalog-conformant releases (portable layout, glibc 2.31): Acid 1.0.3, Crate Digger 1.1.5, Dexed (DX7) 1.0.4, JV-880 1.0.5, Maze Voice 1.0.1, Maze Sequencer 1.0.1 (its 1.0.0 is kept as a pre-release, MPC OS 3.x only), each device-tested on a Force before publishing. Euclidier is parked (0.5.0 spawns a firmware mod's add-on binary) and not listed.
 
 ### Phase 2: The catalog builder
 - [x] (2026-09-29; runs against real releases, checked 2026-10-02) `tools/catalog_build.py`: read `plugins/*.json`, list GitHub releases (API, token via Actions), download
@@ -181,6 +444,19 @@ here first and move to its own repo (recommended, for community ownership) once 
       be rebuilt, even if its release asset is later replaced); a closed "repo cannot be read" title reopens if the
       repo breaks again, since that one isn't tied to a fixed tag; duplicates close. Issues on the plugin's own
       repo: not done.
+      2026-12-02 (offline tests): failing releases are reported in **one issue per plugin** ("Catalog: <id> release failed
+      validation"), updated in place with a comment when another release fails, and closed when none fails. A hidden marker
+      lists the tags it covers, so a closed one is not reopened for those tags; a new failing tag opens a new one. A new issue
+      mentions the plugin repo's owner. Open per-tag issues of a still-failing plugin close, pointing to it. PROPHETIC 6 had
+      opened ten per-tag issues for one renamed asset (#1271 to #1319). "found 0" now names the release's zips, a pattern that
+      would match its armv7 zip, and the repo's new name when it was renamed (`catalog_build.asset_hint`).
+- [x] (2026-11-24, offline unit tests; not yet seen in a real outage) Server errors are not plugin problems. On 2026-11-23
+      raw.githubusercontent.com answered `503 Backend.max_conn reached` for 29 plugins' `tested.json` in one build: the
+      published catalog dropped 19 of them from `verified` to `listed`, and 29 "cannot be read" issues opened (#1120-#1148)
+      that wrongly said a release was excluded. Now every GitHub read retries a 5xx, 429 or timeout (`RETRY_DELAYS`, 4 tries);
+      a `tested.json` that still fails keeps that plugin's test results from the published catalog (`--previous`, which the
+      workflow passes); and the problem is marked `transient`, which opens no issue and leaves an open one as it is. A 404 (no
+      file) or a file that won't parse is handled as before. A "cannot be read" issue's text now says what could not be read.
 - [x] (`.github/workflows/catalog.yml`, builds and uploads an artifact; Pages deploy comes with Phase 3) Workflow: nightly cron + `repository_dispatch`/`workflow_dispatch`; an optional one-line "ping" step ports
       can add to their release workflow for instant updates.
 - [x] (registry rules and licence list; 'latest release validates' runs in the full build) PR check for registry PRs: schema, repo exists, latest release validates, uid unique. Issue template
@@ -189,14 +465,20 @@ here first and move to its own repo (recommended, for community ownership) once 
 
 ### Phase 3: The website
 - [x] `tools/catalog_site.py` generates the site from `catalog.json`; `catalog.yml` deploys with Pages on main (2026-09-29; checked in headless Chromium; Pages deploy live at https://sd88me.github.io/mpc-vst-plugins/).
-- [x] List with search, filters (kind, style, developer, license, MPC OS 2.x / 3.x, beta) and sorting (updated, downloads, name, developer, kind), state kept in the URL hash; plugin page with history, install steps, checksum, source link.
+- [x] List with search (every word, aliases and best match first since 2026-12-07; see "Tag vocabulary"), filters (kind, style, developer, tags, MPC OS 2.x / 3.x, Gen1/Gen2, tier, beta; the License and Distribution filters were removed 2026-11-05, and old links that carry `lic=` or `dist=` still load and ignore them; pick several tags, or click a tag on a card, and a plugin must carry all of them: `tags=a,b` in the URL hash) and sorting (updated, newest in catalog, downloads, name, developer, kind), state kept in the URL hash; plugin page with history, install steps, checksum, source link.
 - [x] Guide pages Install, Build and Workflow (Add yours was merged into Workflow on 2026-10-09; add.html redirects) (2026-09-29): Markdown in `catalog/pages/*.md`, rendered by `tools/catalog_site.py`
+- [x] Guide pages: FAQ page; images in pages (`![alt](img/x.png)` on its own line, files in `catalog/pages/img/`, copied to the site; only `img/` or https) (2026-11-02). Cards show "Needs your own ROM" and a Your files row from a release's required `user_files` (labels without "(optional)"), and an Install row pointing to the Plugin Manager.
+- [x] Support page (2026-12-09, offline: `PagesTest`, site built from the live `catalog.json`): `catalog/pages/support.md`, in the menu as Support. States what the catalog costs (about AU$40 a month), that it stays free, what "checked" and the tier badges mean in plain terms, and the planned features. `.github/FUNDING.yml` and a README line link to the Ko-fi page. The Support page and a percentage chip on the Support menu item show a monthly goal from `catalog/pages/support.json` (`goal`, `currency`, `url`, and `months`, a map of `YYYY-MM` to what Ko-fi shows for that month: add one line a month; the page takes the current month from the build date, so it rolls over by itself and the build warns on stderr when the current month has no entry; delete the file to hide the goal; an optional `yearly_goal` adds a bar for a 12-month span that starts at the first month logged (or `yearly_start`) and restarts every 12 months, summed from `months`; once the monthly goal is met it shows under the monthly bar and the menu pill reads "✓ Month · Year N%" (before that "Month N%"); 2026-12-11, offline: `SupportGoalTest`); the page marks where the card goes with a `{{support-goal}}` line; 2026-12-09, offline: `SupportGoalTest`, screenshot in headless Chromium). The counts on the page are dated and updated at the half-yearly review; GitHub Sponsors is added to `FUNDING.yml` once enrolled.
+- [x] Install page guide (2026-11-03, offline + headless Chrome): a `::: guide` line becomes a "Find your steps" box filled by `tools/catalog_site/guide.js` (model, then MPC OS version, then the steps with the right Gen1/Gen2 zip, or the desktop installer link when the app is needed). The full page text stays below it; a test checks that every link the guide gives exists on the page. A `::: folds` line makes every later `##` section a collapsed fold (the Install page starts with only the guide and section titles open).
+- [x] Install page writes drives in the browser (2026-11-03, offline: `node tools/test_drivewrite.mjs` + real zips read; not yet on a real stick): `tools/catalog_site/drivewrite.js`, Chrome/Edge only (File System Access API). The user downloads the zip (GitHub release downloads have no CORS, so the page can't fetch them), chooses it, then the drive. 3.10.1: the Gen1/Gen2 folder zip goes into `VST2 Plugins/<folder>/` (an old copy of that folder is replaced). 3.9.1: our own Plugin Manager stick (the G2 stick, `tools/usb_g2/build_stick.py`; one prompt installs and registers the Plugin Manager and restarts MPC), checked against `tools/desktop/g2stick-pin.json` (the installer's pin) and written only to an empty drive; its required-files list is repeated from `g2stick.go`. Other browsers get the manual steps; Brave (Chromium, but the API is off by default) is told to enable `brave://flags/#file-system-access-api`. One step since 2026-11-03 (offline, Chrome end to end with the real zips): `tools/site_downloads.py` (CI, after the site is generated) copies the files in `catalog/downloads.json` from their releases into the site's `dl/`, checked against their pinned SHA-256 (the 3.9.1 stick reuses the installer's pin file), and writes `dl/downloads.json`; the page then downloads from its own site (no CORS problem) and writes in one click, with "use a zip you downloaded" kept as a fallback. A release that is not out yet is skipped with a warning; a checksum mismatch fails the build. **When a Plugin Manager release changes, update its pins in `catalog/downloads.json`.** The old-address mirror does not copy `dl/` (its pages redirect).
       with a shared menu; checked in headless Chromium at desktop and phone width.
 - [x] (2026-09-29; live, `feed.xml` and `catalog.tsv` both served, checked 2026-10-02) Atom feed `feed.xml`; "Tested on" from optional `tested.json` in the plugin repo; contributor docs in `catalog/README.md`.
 - [x] (2026-10-03) `catalog/patches.json`, the device patches the installer app lists in its read-only step 7, is validated by `tools/patch_check.py` and published by `tools/catalog_site.py` next to `catalog.json` (`docs/PATCHES.md`).
 - [x] (2026-10-09, offline: browser-checked at desktop and phone width, not yet published) The catalog page has tabs: All, Instruments, MIDI, Effects and Addins (2026-10-10; All is every plugin together; since 2026-10-14, offline, All is the first tab and the landing tab, so a link without `tab=` opens on All and an Instruments link carries `#tab=instrument`: MIDI is the optional registry field `role: "midi"`, tagged by hand on 14 sequencers/generators and listed there instead of under Instruments; the other tabs are the old single Plugins tab split by kind; they share the filter bar and grid, a bundle shows under each kind it installs, old `#tab=plugins` links open Instruments), Device patches (the `patches.html` cards) and
       Companion apps (`catalog/apps.json`, `tools/app_check.py`; issue #232, MPC Link first). The tab is in the URL hash (`#tab=apps`). The site is named "Open MPC - Plugin Catalog" and the footer links the Discord.
 - [x] (2026-10-09, tested offline against MPC Link v0.4.0 and a fake GitHub; the first nightly run is unverified) Companion app downloads are read from each app's newest stable GitHub release by `tools/app_resolve.py` (`assets` rules in `catalog/apps.json`), run by `catalog.yml`; pinned `downloads` are the fallback.
+- [x] (2026-11-02, live the same day) Collections: one card per repo's set of entries, the more-than-5 rule,
+      `collections[]` in `catalog.json`, the collection view with Pick all, a grouped feed (see Collections above).
 - [ ] Announce to the community; collect what people actually ask for before building Phase 4.
 
 ### Distribution: build-yourself (2026-09-29)
@@ -220,8 +502,10 @@ Locrian's installer uses a drop-in folder in `Synths` (`docs/CATALOG_SPEC.md`, "
 - [x] Re-release the current plugins in the new layout and test on a device (done 2026-10-02, verified on a Force): Dexed 1.0.4, JV-880 1.0.5, Acid 1.0.3, Crate Digger 1.1.5, Maze Voice 1.0.1, Maze Sequencer 1.0.1; Monomodule 0.10.2 and Machinemodule 0.3.6 are build-yourself (per-user builds go through `release.py`, so they are portable). Euclidier stays parked.
 - [x] Guides (Install, Build, Workflow; Setup was merged into Build on 2026-10-01) checked against the new layout (2026-09-30): Install's manual steps use `plugin-meta.xml`,
       and it has "If a plugin disappears after a restart". Site cards carry no layout-specific text (`index.template.html`).
-- [x] Old-layout releases are flagged (2026-10-13, offline: `tools/test_catalog.py`): warning in `catalog_check.py`, a builder problem for a newest stable release, and a PR check (`--require-portable`) for new or changed registry entries. Prompted by a third-party port whose release zip still used `/sdcard/vst` and did not show up in plugin managers.
-- [x] Stray registry files are rejected (2026-10-15, offline: `tools/test_catalog.py`): `--check-registry` fails on any `*.json` directly in `catalog/` other than `apps.json`, `patches.json` and `yanked.json`. The build only reads `catalog/plugins/*.json`, so an entry added one folder too high (GitHub's "Create file" in `catalog/`) used to pass CI and never be listed (Fretty, #447).
+- [x] Old-layout releases are flagged (2026-10-13, offline: `tools/test_catalog.py`): warning in `catalog_check.py`, a builder problem for a newest stable release, and a PR check (`--require-portable`) for new or changed registry entries. Prompted by a third-party port whose release zip still used `/sdcard/vst` and did not show up in plugin managers. Since 2026-11-23 (offline: `ChangedEntriesTest`) the PR check skips entries whose only change is site metadata (`style`, `tags`, `summary`; `tools/changed_entries.py`), so a bulk edit such as moving every entry to the fixed styles does not rebuild every listed plugin.
+- [x] Automated pre-check of catalog PRs (2026-11-27, offline: `PrecheckTest` in `tools/test_catalog.py`, the workflow not yet run on GitHub): `.github/workflows/catalog-precheck.yml` (`pull_request_target`, so a fork's PR needs no approval to get it) runs `tools/catalog_precheck.py` from the base commit and comments one report per PR (tier, entry rules, screenshot pin, release zips with `catalog_check.py --catalog`, ROM-looking files, licence text against `license`, `tested.json`, registry check). It reads the PR only as git blobs and runs nothing from it. `docs/CATALOG_REVIEW.md` says how reviewers use it and, in item 8, that an upstream author's confirmation is not needed when their licence allows redistribution.
+- [x] Retained installer templates (2026-11-27, offline: `CatalogTest` in `tools/test_catalog.py`): `catalog_check.py` accepts a release's `install.sh` / `uninstall.sh` that matches the current template or one kept under `tools/release/previous/<date>/`, so a template change that only some installs need does not make every published release warn (docs/RELEASING.md says when to keep one and when not to). Seeded with the templates from before #1218 (`2026-11-26`).
+- [x] Stray registry files are rejected (2026-10-15, offline: `tools/test_catalog.py`): `--check-registry` fails on any `*.json` directly in `catalog/` other than `added.json`, `apps.json`, `patches.json` and `yanked.json`. The build only reads `catalog/plugins/*.json`, so an entry added one folder too high (GitHub's "Create file" in `catalog/`) used to pass CI and never be listed (Fretty, #447).
 - [x] Published releases still in the old layout dropped off a list-rebuilding scanner (NOTES 2026-09-30); all current plugins were re-released above, so the scanner and the catalog agree.
 
 ### Phase 4: Install and update from the device or desktop
@@ -274,4 +558,32 @@ Locrian's installer uses a drop-in folder in `Synths` (`docs/CATALOG_SPEC.md`, "
 - **Non-GitHub hosting.** Start GitHub-only; the registry's `repo` field can grow a `releases_url` later.
 - **Authors not using `release.py`.** Support them by documenting the manifest; the validator is the contract.
 - **Rate limits / token.** One nightly run with the Actions token is far below limits for hundreds of plugins.
+- **Data licence for the catalog (CC BY 4.0 on `main` 2026-11-23; CC BY-SA 4.0 on `main` 2026-11-29, PR #1250; offline: unit tests).** The repo is MIT, which covers code, not the
+  published data. Decision: the compilation is held by "the OpenMPC maintainers" (`MAINTAINERS.md`) under CC BY-SA 4.0 (`catalog/LICENSE-DATA.md`; changed from CC BY 4.0 on 2026-11-29, offline: unit tests, to keep derived catalogs open and credited);
+  CC BY-family over ODC-BY for recognition, and because the draft already excludes plugin text and screenshots, which stay their authors'. Added: an
+  `attribution` field in `catalog.json`, `<rights>` in the feeds and a footer line on the site and plugin pages. `catalog.tsv` is unchanged:
+  it is positional. Compat (2026-11-23, run offline on a maintainer's machine with `tools/compat/run.sh`: the published catalog plus the one new `attribution` key against Plugin Manager v0.2.0 and v0.2.5 and desktop installers v0.5.5 and v1.1.2): every client showed the same output (Discover, Installed, Updates, detail pages, per-arch download picks), and `catalog.tsv` is unchanged. This is not a full rebuild from the branch, but the branch adds nothing else to `catalog.json` (the diff to `catalog_build.py` is the constant and the key). Copies of the data taken 2026-11-23 to 2026-11-28 are CC BY 4.0 (irrevocable for those copies); copies from 2026-11-29 are CC BY-SA 4.0, once the nightly build publishes the new `attribution` field and footers. Still open: a legal read of `catalog/LICENSE-DATA.md`.
 - **Catalog scope creep.** Every feature that needs a server, a DB or manual curation is out of scope by default.
+
+## Client addresses during the organization move (2026-10-20, offline tests only; new address live 2026-11-01)
+The desktop app and `tools/mpc-store.sh` try `https://open-mpc.github.io/` first and the old
+`https://sd88me.github.io/mpc-vst-plugins/` second (a custom `--catalog` / `--url` / `MPC_STORE_URL` is used as given; the script takes
+several addresses separated by spaces). Since 2026-11-01 the OpenMPC org site (`open-mpc/open-mpc.github.io`) serves `catalog.json` and `catalog.tsv` at its root; a file it does
+not have yet (`patches.json` until the mirror job copies it) comes from the old address, which stays a copy kept alive from
+`sd88me.github.io` (`ORG_MIGRATION.md`, steps 2 and 3).
+Helper files and `patches.json` come from the same folder as the catalog that worked. Releases published before this change only
+know the old address.
+
+## Old clients and catalog changes (`tools/compat/run.sh`)
+Plugin Managers and desktop installers already in users' hands read the live catalog, so a change to its format must not change
+what they show. `tools/compat/run.sh BASELINE.json CANDIDATE.json [BASELINE.tsv CANDIDATE.tsv]` runs each released client's own
+code from its git tag (Plugin Manager G2 0.2.0 and 0.2.5 on a Gen2 and a Gen1 stand-in device, through `tools/compat/old_manager.c`:
+every card and its details page on Discover, Installed and Updates; desktop installers 0.5.5 and 1.1.2: their `parseCatalog` and
+`ForArch` for both builds) on the published catalog and on the candidate, and diffs what they show; it also checks `catalog.tsv`'s
+header and column count. Docker (gcc:12, golang:1.26). Checked offline 2026-11-03: the live catalog against itself is the same for
+every client; new fields at plugin and version level are the same; one plugin without its downloads, and tags turned into a string,
+are both reported. Run it before any catalog format change (the SDK-format work); a deliberate change diffs only where intended.
+
+**This repo's own Pages address** (`open-mpc.github.io/mpc-vst-plugins/`, 2026-11-03): not where users go (the site is
+`open-mpc.github.io/`, the `mirror-org` job). The `catalog.yml` Pages deploy now publishes `tools/catalog_mirror.py`'s copy there: the
+catalog data files, and every page as a redirect to the same page at the root. It used to publish a full duplicate site.

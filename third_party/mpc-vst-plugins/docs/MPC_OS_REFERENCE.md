@@ -7,6 +7,13 @@ unresolved. Before you rely on a fact, check `docs/NOTES.md`. If you verify one,
 
 Gen1 only. Nothing here was checked on Gen2 (see `docs/GEN2.md`).
 
+**Cross-checked against inMusic's published source (2026-11-08, offline; `docs/AZ0X_SOURCE.md`).** The Gen1 hardware facts
+below match the G1 kernel tree: RK3288, PREEMPT_RT at 1000 Hz with the `performance` governor, Panfrost, ConfigFS gadget
+functions (MIDI, UAC2, HID, mass storage), `uinput`, perf events, no ftrace, LoadPin and dm-verity compiled in (whether they
+enforce is not in the source), and the product codes (ACVB, ACV8, ACV5, ACV5S, ACVA, ACVA2, ACVM, ACVR; the Force is
+**ADA2**). The source has no plugin host, skin loader or updater, so the app, skin, SMEX and update-image sections stay as
+the guide gave them. It also explains the default `noexec` on removable drives (`edisksd`, see `AZ0X_SOURCE.md`).
+
 ## Where it differs from what we know (read this first)
 
 | Guide says | What we know |
@@ -132,6 +139,9 @@ The guide does **not** describe a stock no-SSH route. What it adds:
 4. **Serial console** (`ttyS2`, 115200) [S]: needs the case opened and a UART adapter.
 5. **SMEX `transferFile`** and **`az0x-webserver` `/files`** [U]: could copy files without SSH, but they would not register
    a plugin, and neither is decoded.
+
+   **3.10.1.12 (device, Live III, 2026-11-24):** the salted route is gone, but an unsigned `autorun.sh` in a drive root runs as root after a
+   YES prompt while Developer mode is ON (NOTES.md 2026-11-24). Folder, SD card and `/nvme` placement not yet tested.
 
 ## Leads for our work
 

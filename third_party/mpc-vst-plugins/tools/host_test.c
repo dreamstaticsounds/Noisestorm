@@ -1,14 +1,16 @@
 /* Offline x86 host test for a port built on wrapper/vst2_wrap.c: link it with the wrapper, the engine
  * (and its adapter) and the port's generated params.h -- tools/test_port.sh does all that -- and run
- * under ASan. Checks two independent instances, names/display for every param, a set/get round
+ * under ASan. Checks two independent instances, names/display and effCanBeAutomated for every param, a set/get round
  * trip, option selection, popup open/close, note -> audio, chunk save/restore, step_of on an option list and, with
- * HAS_TRANSPORT, play/stop/jump-back (poc/steptest). Exit 1 on failure. */
+ * HAS_TRANSPORT, play/stop/jump-back (poc/steptest); the state chunk size limit (STATE_MAX, poc/chunktest); the opt-in
+ * wrapper options and the engine table's retry (poc/wrapopts). Exit 1 on failure. */
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
 #include <pthread.h>
+#include <unistd.h>
 #include "params.h"
 typedef struct AEffect AEffect;
 typedef intptr_t (*cb)(AEffect*,int32_t,int32_t,intptr_t,void*,float);
@@ -130,6 +132,16 @@ static int find_param(const char *key) {
     return -1;
 }
 
+/* params.json "legacy": true -- a retired control kept for saved projects; the checks that pick "the first" knob, option list
+ * or whole number must not land on one. */
+static int is_legacy(int i) {
+#ifdef PLUG_LEGACY_COUNT
+    for (int k = 0; k < PLUG_LEGACY_COUNT; k++) if (PLUG_LEGACY[k] == i) return 1;
+#endif
+    (void)i;
+    return 0;
+}
+
 #if defined(HAS_SONG_POS) && HAS_SONG_POS
 /* poc/songpos: the engine reports its last song_pos() call as "ppq|bpm|playing|frames|calls". One call per block, with the
  * host's ppqPos and tempo and the play flag; ppq -1 and bpm 0 when the host gives no position. */
@@ -169,6 +181,31 @@ static void transport_tests(void) {
     ti_flags = 1 << 10; ti[3] = 0;
     d[0] = 0; c->d(c, 7, lg, 0, d, 0);
     CHECK(!strcmp(d, "110"), "transport: play, jump back, stop -> \"%s\" (want \"110\")", d);
+    c->d(c, 1, 0, 0, 0, 0);
+}
+#endif
+
+#if defined(HAS_TRANSPORT) && HAS_TRANSPORT
+/* poc/steptest: a momentary param ignores a second press within debounce_ms (default 250), because MPC delivers one tap on a drawn button
+ * twice, 30-140 ms apart (Live III, 2026-10-30). "push" counts the presses that reach the engine; "push_raw" has "debounce_ms": 0. */
+static void debounce_tests(void) {
+    int push = find_param("push"), raw = find_param("push_raw"), cnt = find_param("push_count");
+    if (push < 0 || raw < 0 || cnt < 0) { printf("warn no push/push_raw/push_count params: debounce not tested\n"); return; }
+    AEffect *c = VSTPluginMain(host);
+    char d[64];
+    c->setP(c, push, 1.0f); c->setP(c, push, 1.0f);       /* one tap, delivered twice */
+    c->setP(c, raw, 1.0f); c->setP(c, raw, 1.0f);         /* debounce_ms 0: both count */
+    d[0] = 0; c->d(c, 7, cnt, 0, d, 0);
+    CHECK(!strcmp(d, "1 2"), "debounce: a tap delivered twice counts once, with debounce_ms 0 twice -> \"%s\" (want \"1 2\")", d);
+    usleep(300 * 1000);                                    /* a finger later: a second tap */
+    c->setP(c, push, 1.0f); c->setP(c, push, 1.0f);
+    d[0] = 0; c->d(c, 7, cnt, 0, d, 0);
+    CHECK(!strcmp(d, "2 2"), "debounce: the next tap 300 ms later counts -> \"%s\" (want \"2 2\")", d);
+    c->setP(c, push, 0.0f); c->setP(c, push, 0.0f);       /* releases (the spring-back, the host's echo) are never held back */
+    usleep(300 * 1000);
+    c->setP(c, push, 1.0f);
+    d[0] = 0; c->d(c, 7, cnt, 0, d, 0);
+    CHECK(!strcmp(d, "3 2"), "debounce: releases do not count, the next press does -> \"%s\" (want \"3 2\")", d);
     c->d(c, 1, 0, 0, 0, 0);
 }
 #endif
@@ -226,7 +263,7 @@ static void cc_tests(AEffect *a) {
 #endif
 #ifdef HAS_NRPN
     for (int i = 0; i < NPARAMS; i++) {
-        if (PARAMS[i].nopts || PARAMS[i].momentary || PARAMS[i].string_display || PARAMS[i].step_target >= 0 ||
+        if (is_legacy(i) || PARAMS[i].nopts || PARAMS[i].momentary || PARAMS[i].string_display || PARAMS[i].step_target >= 0 ||
             PARAMS[i].popup_of >= 0 || PARAMS[i].int_display || PARAMS[i].max <= PARAMS[i].min) continue;
         if (!keeps(a, i, 0.5f) || !keeps(a, i, 0.0f)) continue;
         cc(a, 99, i >> 7); cc(a, 98, i & 127); cc(a, 6, 64); cc(a, 38, 0);
@@ -235,6 +272,36 @@ static void cc_tests(AEffect *a) {
     }
 #endif
 }
+
+#ifndef STATE_MAX
+#define STATE_MAX 8192   /* wrapper/vst2_wrap.c's default state chunk size */
+#endif
+/* The wrapper takes a chunk of up to STATE_MAX bytes (NUL included) and refuses a bigger one whole, whatever the engine is. */
+static void chunk_bound_tests(AEffect *a) {
+    static char big[STATE_MAX + 2];
+    memset(big, 'x', sizeof big - 1);
+    CHECK(a->d(a, 24, 0, STATE_MAX + 1, big, 0) == 0, "effSetChunk of %d bytes (over STATE_MAX %d) is refused", STATE_MAX + 1, STATE_MAX);
+    CHECK(a->d(a, 24, 0, 0, big, 0) == 0 && a->d(a, 24, 0, -1, big, 0) == 0, "effSetChunk of 0 and negative sizes is refused");
+}
+#ifdef CHUNK_PROBE   /* poc/chunktest: an engine whose "state" is any text, with a STATE_MAX above 8192 */
+static void chunk_tests(AEffect *a, AEffect *b) {
+    static char big[STATE_MAX];
+    for (int i = 0; i < STATE_MAX - 1; i++) big[i] = (char)('a' + i % 26);
+    big[STATE_MAX - 1] = 0;
+    CHECK(STATE_MAX > 8192, "STATE_MAX is raised above the 8192 default (%d)", STATE_MAX);
+    CHECK(a->d(a, 24, 0, STATE_MAX, big, 0) == 1, "effSetChunk of exactly STATE_MAX (%d) bytes is accepted", STATE_MAX);
+    void *ch = 0; intptr_t n = a->d(a, 23, 0, 0, &ch, 0);
+    CHECK(n == STATE_MAX && ch && !memcmp(ch, big, STATE_MAX), "effGetChunk returns all %d bytes (got %ld)", STATE_MAX, (long)n);
+    CHECK(b->d(b, 24, 0, n, ch, 0) == 1, "the full chunk loads on instance b");
+    void *ch2 = 0; intptr_t n2 = b->d(b, 23, 0, 0, &ch2, 0);
+    CHECK(n2 == n && ch2 && !memcmp(ch2, big, STATE_MAX), "instance b saves the same %ld bytes back", (long)n2);
+    static char mid[20000];   /* a chunk past the old 8192 limit but below STATE_MAX */
+    memset(mid, 'm', sizeof mid - 1);
+    CHECK(a->d(a, 24, 0, sizeof mid, mid, 0) == 1, "effSetChunk of %d bytes (over the old 8192 limit) is accepted", (int)sizeof mid);
+    ch = 0; n = a->d(a, 23, 0, 0, &ch, 0);
+    CHECK(n == (intptr_t)sizeof mid && ch && !memcmp(ch, mid, sizeof mid - 1), "and reads back whole (%ld bytes)", (long)n);
+}
+#endif
 
 #ifdef SELFSET_PROBE
 /* poc/selfset (wrapper/engine.h mpc_engine_changed): the engine sets "level" from CC 1 and "shape" from CC 2 by itself and
@@ -260,6 +327,112 @@ static void selfset_tests(void) {
     CHECK(automated[lv] >= 7 && automated[lv] <= 9 && fabsf(c->getP(c, lv) - 63 / 127.0f) < 1e-3f,
           "engine changes: a CC every block for 8192 frames reported %d times (every 1024 frames), ending where it stopped", automated[lv]);
     CHECK(!automated[pl], "engine changes: plain, never named, never reported");
+    c->d(c, 1, 0, 0, 0, 0);
+}
+#endif
+
+#ifdef REV_PROBE
+/* poc/revtest (HAS_DISPLAY_REV, DISPLAY_REV_MS 50): display_rev changes every block. A value the host sets is not reported
+ * back by the scan, even one the engine rounds (a Q-Link would snap back, #1256); a value the engine sets by itself is, within
+ * one DISPLAY_REV_MS (2205 frames at 50 ms; 20 blocks are 2560). */
+static void rev_tests(void) {
+    int lv = find_param("level"), dr = find_param("drive"), ps = find_param("pos");
+    if (lv < 0 || dr < 0 || ps < 0) { printf("warn REV_PROBE without level, drive and pos: not tested\n"); return; }
+    AEffect *c = VSTPluginMain(host);
+    run(c, 40);
+    memset(automated, 0, sizeof automated);
+    for (int k = 0; k < 8; k++) { c->setP(c, lv, 0.30f + k * 0.0137f); run(c, 6); }   /* a slow Q-Link turn, between scans */
+    run(c, 40);
+    CHECK(!automated[lv], "display_rev: a slow turn of a rounded value is not reported back by the scan (%d report(s))", automated[lv]);
+    cc(c, 1, 127); run(c, 20);
+    CHECK(automated[dr] >= 1 && fabsf(c->getP(c, dr) - 1.0f) < 1e-3f,
+          "display_rev: the engine's own change of drive is reported within one DISPLAY_REV_MS (%d, %.3f)", automated[dr], c->getP(c, dr));
+    /* pos (0-255, int, nudge_pct 2): a direct set to 10.7 settles on 11 (within half a step: rounding), not reported; a
+     * Q-Link tick of 1.85 from there moves one step (to 12), not to 12.85, so the scan reports 12 and MPC's running value
+     * follows the plugin's (#1287) */
+    memset(automated, 0, sizeof automated);
+    c->setP(c, ps, 10.7f / 255); run(c, 40);
+    CHECK(!automated[ps] && lroundf(c->getP(c, ps) * 255) == 11,
+          "display_rev: a direct set of an int param, rounded by the wrapper, is not reported back (%d, %ld)", automated[ps], lroundf(c->getP(c, ps) * 255));
+    c->setP(c, ps, 12.85f / 255); run(c, 40);
+    CHECK(automated[ps] == 1 && lroundf(c->getP(c, ps) * 255) == 12,
+          "display_rev: a nudge_pct tick moves one step and the scan reports it once (%d, %ld)", automated[ps], lroundf(c->getP(c, ps) * 255));
+    /* A slow sweep (#1287): MPC's own value moves 1.99 counts an event (1/128 of the range) and the plugin one, so MPC runs ahead.
+     * Each event is judged by how far MPC moved since its previous one, not by its distance from the plugin, or after a few
+     * events the gap passes the tick size and the event lands outright as a jump. Thirty events up: thirty steps, none bigger than one. */
+    run(c, 40);
+    {
+        float mpc = (float)lroundf(c->getP(c, ps) * 255);
+        long start = lroundf(c->getP(c, ps) * 255), prev = start, big = 0;
+        for (int k = 0; k < 30; k++) { mpc += 1.99f; c->setP(c, ps, mpc / 255); run(c, 2); long v = lroundf(c->getP(c, ps) * 255); if (labs(v - prev) > 2) big++; prev = v; }
+        CHECK(big == 0 && prev == start + 58, "nudge_pct sweep: 30 events of +1.99 move 1 + 1 + 28 x 2 = 58 steps, none bigger than two (%ld bigger events, moved %ld)", big, prev - start);
+        for (int k = 0; k < 10; k++) { mpc -= 1.99f; c->setP(c, ps, mpc / 255); run(c, 2); long v = lroundf(c->getP(c, ps) * 255); if (labs(v - prev) > 2) big++; prev = v; }
+        CHECK(big == 0 && prev == start + 38, "nudge_pct sweep: turned back, 10 events of -1.99 step down 2 each, the same way (%ld, at %ld)", big, prev - start);
+        run(c, 40);   /* idle: the scan reports where the plugin is, and MPC reads it back */
+        mpc = (float)prev;
+        mpc += 1.99f; c->setP(c, ps, mpc / 255); run(c, 2);
+        CHECK(lroundf(c->getP(c, ps) * 255) == prev + 1, "nudge_pct sweep: a new turn after idle starts from the plugin's value (%ld, was %ld)", lroundf(c->getP(c, ps) * 255), prev);
+        mpc = 255.0f; c->setP(c, ps, 1.0f); run(c, 2);
+        CHECK(lroundf(c->getP(c, ps) * 255) >= prev + 1, "nudge_pct sweep: a value clamped at the top of the range does not move the plugin down (%ld)", lroundf(c->getP(c, ps) * 255));
+        /* data wheel (#1360): a click is about 1% of the range (2.55 counts, or a repeat of the same value) from the read-back value,
+         * never Q-Link-sized steps of 1/128: six clicks move six counts, one each */
+        c->setP(c, ps, 100.0f / 255); run(c, 40);
+        { int ok = 1; for (int k = 1; k <= 6; k++) { c->setP(c, ps, (c->getP(c, ps) * 255 + 2.55f) / 255); run(c, 2); if (lroundf(c->getP(c, ps) * 255) != 100 + k) ok = 0; }
+          CHECK(ok, "nudge_pct wheel: six clicks of 2.55 counts from the read-back value move one count each (%ld)", lroundf(c->getP(c, ps) * 255)); }
+    }
+    c->d(c, 1, 0, 0, 0, 0);
+}
+#endif
+
+#ifdef WRAPOPTS_PROBE
+/* poc/wrapopts: the wrapper's opt-in options, all on (vst.json "defines"), and the engine table asked again after a NULL.
+ * The engine's counters and lit flags are read and set here directly. */
+extern volatile int wrapopts_taps, wrapopts_lit, wrapopts_changed_calls, wrapopts_engine_calls;
+#ifndef TILE_DEBOUNCE_MS
+#define TILE_DEBOUNCE_MS 0   /* the wrapper's x86 default (Gen1's); poc/wrapopts sets Gen2's 150 */
+#endif
+static void wrapopts_first_call(void) {   /* before any instance: the engine answers NULL to its first mpc_engine() */
+    AEffect *none = VSTPluginMain(host);   /* once: CHECK evaluates its condition twice */
+    CHECK(!none && wrapopts_engine_calls == 1, "engine table: a NULL from mpc_engine() makes no instance");
+}
+static void wrapopts_tests(void) {
+    int ch = find_param("chan"), bt = find_param("btn"), ph = find_param("ph_1"), l1 = find_param("lt_1"), l2 = find_param("lt_2");
+    if (ch < 0 || bt < 0 || ph < 0 || l1 < 0 || l2 < 0) { printf("warn WRAPOPTS_PROBE without chan, btn, ph_1, lt_1 and lt_2: not tested\n"); return; }
+    CHECK(wrapopts_engine_calls == 2, "engine table: asked again after the NULL, then kept (%d calls of mpc_engine())", wrapopts_engine_calls);
+    AEffect *c = VSTPluginMain(host);
+    char d[64];
+    run(c, 40);                                  /* the first polls and their held UpdateDisplay */
+    /* OPTION_ANSWER_INDEX: the engine answers "8" for the label "9"; read as the index, not as the label "8" */
+    c->setP(c, ch, 0); run(c, 2);                /* from below: a set between options settles toward the move */
+    c->setP(c, ch, 8.0f / 15); run(c, 2); d[0] = 0; c->d(c, 7, ch, 0, d, 0);
+    CHECK(!strcmp(d, "9") && fabsf(c->getP(c, ch) - 8.0f / 15) < 1e-3f,
+          "OPTION_ANSWER_INDEX: an option answered by its index reads back as that index (\"%s\", %.3f)", d, c->getP(c, ch));
+    /* ECHO_GUARD_POLLED_ONLY (the default): an unpolled tile that never lights is read back as 0, so MPC sends 1 at every touch;
+     * each touch acts, even 200 ms apart (a quick deliberate tapping, 5 a second), and with a TILE_DEBOUNCE_MS (vst.json sets
+     * Gen2's 150 here) one tap that reaches the plugin as two presses 50 ms apart (a Gen2 MPC, NOTES 2026-10-30) acts once */
+    wrapopts_taps = 0;
+    for (int k = 0; k < 3; k++) { usleep(200 * 1000); c->setP(c, bt, 1.0f); run(c, 2); }
+    CHECK(wrapopts_taps == 3, "ECHO_GUARD_POLLED_ONLY: three touches of an unpolled tile, 200 ms apart, reach the engine three times (%d)",
+          wrapopts_taps);
+    usleep(300 * 1000); wrapopts_taps = 0;
+    c->setP(c, bt, 1.0f); run(c, 2); usleep(50 * 1000); c->setP(c, bt, 1.0f); run(c, 2);
+    CHECK(wrapopts_taps == 1, "TILE_DEBOUNCE_MS: one tap as two presses 50 ms apart reaches it once (%d; window %d ms)",
+          wrapopts_taps, TILE_DEBOUNCE_MS);
+    /* ON_NO_UPDATE_PREFIX: a tile whose key has the prefix reports its lit state by automate alone */
+    run(c, 40); memset(automated, 0, sizeof automated); updates = 0;
+    wrapopts_lit = 1; run(c, 40);               /* 5120 frames: past the 100 ms an UpdateDisplay would be held */
+    CHECK(automated[ph] >= 1 && !updates, "ON_NO_UPDATE_PREFIX: ph_1 lit, reported by automate (%d) with no UpdateDisplay (%d)",
+          automated[ph], updates);
+    /* LIT_UPDATE_ON_TEXT_POLL: two tiles lit together are reported at once and cost one UpdateDisplay, 100 ms after the first */
+    memset(automated, 0, sizeof automated); updates = 0;
+    wrapopts_lit = 1 | 2 | 4; run(c, 8);        /* 1024 frames: every tile polled (each every 10 ms), the 100 ms not over */
+    CHECK(automated[l1] >= 1 && automated[l2] >= 1 && !updates,
+          "LIT_UPDATE_ON_TEXT_POLL: lt_1 and lt_2 lit, both reported at once (%d, %d), their UpdateDisplay held (%d)",
+          automated[l1], automated[l2], updates);
+    run(c, 40);
+    CHECK(updates == 1, "LIT_UPDATE_ON_TEXT_POLL: then one UpdateDisplay for both (%d)", updates);
+    /* NO_ENGINE_CHANGED: the hook is left out, though the engine defines it */
+    CHECK(!wrapopts_changed_calls, "NO_ENGINE_CHANGED: the engine's mpc_engine_changed never called (%d)", wrapopts_changed_calls);
     c->d(c, 1, 0, 0, 0, 0);
 }
 #endif
@@ -339,6 +512,20 @@ static int toggle_skip(int i) {
 #else
 #define TOGGLE_TEXT 64
 #endif
+/* A plugin that loads something in the background at start-up (the plugin manager's catalog) changes its readouts when that finishes, which
+ * would look like the toggle's doing. Wait, up to about 8 s, until two snapshots of every readout 0.4 s apart are the same. */
+static void settle_readouts(AEffect *c) {
+    static char a[NPARAMS][TOGGLE_TEXT], b[NPARAMS][TOGGLE_TEXT];
+    for (int round = 0; round < 20; round++) {
+        for (int i = 0; i < NPARAMS; i++) { a[i][0] = 0; c->d(c, 7, i, 0, a[i], 0); }
+        usleep(400 * 1000);
+        run(c, 2);
+        int same = 1;
+        for (int i = 0; i < NPARAMS; i++) { b[i][0] = 0; c->d(c, 7, i, 0, b[i], 0); if (strcmp(a[i], b[i])) same = 0; }
+        if (same) return;
+    }
+}
+
 static void param0_toggle_check(void) {
     if (NPARAMS < 2) return;
     AEffect *c = VSTPluginMain(host);
@@ -352,6 +539,7 @@ static void param0_toggle_check(void) {
         moved++;
     }
     run(c, 2);
+    settle_readouts(c);
     for (int i = 0; i < NPARAMS; i++) { before[i][0] = 0; c->d(c, 7, i, 0, before[i], 0); }
     float old = c->getP(c, 0);
     c->setP(c, 0, old < 0.5f ? 1.0f : 0.0f);   /* what JUCE's prepareToPlay does */
@@ -405,6 +593,9 @@ static void poll_tests(AEffect *a) {
 #endif
 
 int main(void) {
+#ifdef WRAPOPTS_PROBE
+    wrapopts_first_call();
+#endif
     AEffect *a = VSTPluginMain(host), *b = VSTPluginMain(host);
     CHECK(a && b && a != b, "two instances");
     if (!a || !b) return 1;
@@ -417,12 +608,24 @@ int main(void) {
         named += s[0] != 0;
     }
     CHECK(named == a->npar, "every param has a name (%d/%d)", named, a->npar);
+    {   /* effCanBeAutomated (26) follows params.json "automatable" (default true), and says no past the end */
+        int match = 0, off = 0;
+        for (int i = 0; i < NPARAMS; i++) {
+            match += (a->d(a, 26, i, 0, 0, 0) != 0) == (PARAMS[i].automatable != 0);
+            off += !PARAMS[i].automatable;
+        }
+        CHECK(match == NPARAMS && !a->d(a, 26, NPARAMS, 0, 0, 0) && !a->d(a, 26, -1, 0, 0, 0),
+              "effCanBeAutomated follows \"automatable\" (%d/%d; %d not automatable)", match, NPARAMS, off);
+    }
 
     int cont = -1, en = -1, pop = -1;
     for (int i = 0; i < NPARAMS; i++) {
         const param_t *p = &PARAMS[i];
+        if (is_legacy(i)) continue;
         if (cont < 0 && !p->nopts && !p->momentary && !p->string_display && p->step_target < 0 && p->max > p->min) cont = i;
-        if (en < 0 && p->nopts > 2 && !p->momentary && p->popup_of < 0) en = i;
+        /* not parameter 0: the wrapper holds it for MPC's STOP toggle (param0_toggle_check); and one that keeps what it is
+         * set to: an option the engine derives (TR-MPC's per-slot kit, read only) can't be stepped, as the NRPN test skips it */
+        if (en < 0 && i > 0 && p->nopts > 2 && !p->momentary && p->popup_of < 0 && keeps(a, i, 1.0f) && keeps(a, i, 0.0f)) en = i;
         if (pop < 0 && p->popup_of >= 0) pop = i;
     }
     if (cont >= 0) {
@@ -473,7 +676,7 @@ int main(void) {
     }
     for (int i = 0; i < NPARAMS; i++) {   /* an integer with its own Q-Link rate: qlink_ticks events per step */
         const param_t *p = &PARAMS[i];
-        if (p->nopts || !p->int_display || p->qlink_ticks <= 1 || p->max - p->min < 2) continue;
+        if (is_legacy(i) || p->nopts || !p->int_display || p->qlink_ticks <= 1 || p->max - p->min < 2) continue;
         float range = p->max - p->min, tick = 0.1f / range;
         char d0[256]; a->setP(a, i, 0); a->d(a, 7, i, 0, d0, 0);
         for (int k = 0; k < p->qlink_ticks - 1; k++) a->setP(a, i, a->getP(a, i) + tick);
@@ -488,21 +691,21 @@ int main(void) {
     }
     for (int i = 0; i < NPARAMS; i++) {   /* a long whole-number list (a bank list): nudge_pct makes each Q-Link event and wheel click one step */
         const param_t *p = &PARAMS[i];
-        if (p->nopts || !p->int_display || p->nudge_pct <= 0 || p->max - p->min < 2) continue;
-        float range = p->max - p->min, rate[2] = {1.0f / 128, 0.01f};   /* a Q-Link event and a data wheel click, of the whole range */
+        if (is_legacy(i) || p->nopts || !p->int_display || p->nudge_pct <= 0 || p->max - p->min < 2) continue;
+        float range = p->max - p->min, rate[2] = {1.0f / 128, 0.01f}, per[2] = {range <= 256.0f ? fmaxf(1.0f, roundf(range / 128.0f)) : 1.0f, 1.0f};   /* a Q-Link event and a data wheel click, of the whole range */
         const char *who[2] = {"Q-Link events", "data wheel clicks"};
         for (int r = 0; r < 2; r++) {
-            a->setP(a, i, 0); int ok = 1;
+            a->setP(a, i, 0); int ok = 1; float mpos = 0;   /* on a range up to 256 MPC keeps its own running value: a Q-Link steps it 1/128 an event whatever the plugin reads back; a longer list is modelled as reading the plugin's value back (the one-step-per-event contract) */
             for (int k = 1; k <= 6; k++) {
-                a->setP(a, i, a->getP(a, i) + rate[r]);
-                if (fabsf(a->getP(a, i) * range - k) > 0.05f) ok = 0;
+                mpos = (r || range > 256.0f) ? a->getP(a, i) + rate[r] : mpos + rate[r]; a->setP(a, i, mpos);
+                if (fabsf(a->getP(a, i) * range - (r ? k : (k ? 1 + (k - 1) * per[r] : 0))) > 0.05f) ok = 0;
             }
-            CHECK(ok, "%s: six %s step six, not %.0f at a time (%.2f)", p->key, who[r], range * rate[r], a->getP(a, i) * range);
+            CHECK(ok, "%s: six %s step: one count each on a long list, the 2-count rule on 0-255 (%.2f)", p->key, who[r], a->getP(a, i) * range);
             ok = 1;
             for (int k = 5; k >= 0; k--) {   /* and back down to the minimum, MPC clamping what it sends at 0 */
-                float v = a->getP(a, i) - rate[r];
+                float v = (r || range > 256.0f) ? a->getP(a, i) - rate[r] : mpos - rate[r]; mpos = v;
                 a->setP(a, i, v < 0 ? 0 : v);
-                if (fabsf(a->getP(a, i) * range - k) > 0.05f) ok = 0;
+                if (fabsf(a->getP(a, i) * range - (r ? k : (k ? 1 + (k - 1) * per[r] : 0))) > 0.05f && !(v < 0 && a->getP(a, i) < 1e-3f)) ok = 0;   /* clamped at 0 by MPC: lands on the minimum */
             }
             CHECK(ok, "%s: six %s step back down to the minimum (%.2f)", p->key, who[r], a->getP(a, i) * range);
         }
@@ -515,8 +718,8 @@ int main(void) {
         a->setP(a, i, p->def);
         break;
     }
-    for (int i = 0; i < NPARAMS; i++)   /* the first whole-number param */
-        if (!PARAMS[i].nopts && PARAMS[i].int_display && PARAMS[i].qlink_ticks <= 1 && PARAMS[i].max - PARAMS[i].min >= 2) { step_tests(a, i, "int", (int)(PARAMS[i].max - PARAMS[i].min)); break; }
+    for (int i = 0; i < NPARAMS; i++)   /* the first whole-number param (a nudge_pct one has its own checks above: a sweep of small moves steps it by design) */
+        if (!is_legacy(i) && !PARAMS[i].nopts && PARAMS[i].int_display && PARAMS[i].qlink_ticks <= 1 && PARAMS[i].nudge_pct <= 0 && PARAMS[i].max - PARAMS[i].min >= 2) { step_tests(a, i, "int", (int)(PARAMS[i].max - PARAMS[i].min)); break; }
     if (pop >= 0) {
         int t = PARAMS[pop].popup_of, n = PARAMS[t].nopts;
         a->setP(a, pop, 1); CHECK(a->getP(a, pop) > 0.5f, "popup %s opens", PARAMS[pop].key);
@@ -550,6 +753,22 @@ int main(void) {
         a->pr(a, 0, o0, 128); a->pr(a, 0, o0, 100);
         CHECK(1, "effect survives processReplacing with a NULL input");
     }
+    if (a->ni >= 2) {   /* MPC passes the same buffers as input and output: at any block size the result must match separate buffers */
+        static const int bs[] = {32, 64, 96, 128, 192, 256};
+        for (unsigned k = 0; k < sizeof bs / sizeof bs[0]; k++) {
+            AEffect *s1 = VSTPluginMain(host), *s2 = VSTPluginMain(host);
+            static float SI0[256], SI1[256], SO0[256], SO1[256], P0[256], P1[256];
+            float *sin_[2] = {SI0, SI1}, *sout[2] = {SO0, SO1}, *pio[2] = {P0, P1};
+            int n = bs[k], same = 1; long t = 0;
+            for (int blk = 0; blk < 4096 / n; blk++) {
+                for (int i = 0; i < n; i++, t++) P0[i] = P1[i] = SI0[i] = SI1[i] = 0.25f * sinf(2.0f * 3.14159265f * 440.0f * t / 44100.0f);
+                s1->pr(s1, sin_, sout, n); s2->pr(s2, pio, pio, n);
+                for (int i = 0; i < n; i++) same &= fabsf(SO0[i] - P0[i]) < 1e-6f && fabsf(SO1[i] - P1[i]) < 1e-6f;
+            }
+            CHECK(same, "in-place processing (in == out) matches separate buffers at %d frames", n);
+            s1->d(s1, 1, 0, 0, 0, 0); s2->d(s2, 1, 0, 0, 0, 0);
+        }
+    }
     {   /* instance b never got a note (nor audio): process() must add silence, leaving 1.0 */
         float L1[128], R1[128], Z0[128] = {0}, Z1[128] = {0}, *o1[2] = {L1, R1}, *zin[2] = {Z0, Z1}; int kept = 1;
         for (int i = 0; i < 128; i++) L1[i] = R1[i] = 1.0f;
@@ -562,6 +781,7 @@ int main(void) {
 #endif
 #if defined(HAS_TRANSPORT) && HAS_TRANSPORT
     transport_tests();
+    debounce_tests();
 #endif
 #if defined(HAS_SONG_POS) && HAS_SONG_POS
     song_pos_tests();
@@ -579,11 +799,21 @@ int main(void) {
         if (cont >= 0) CHECK(fabsf(b->getP(b, cont) - a->getP(a, cont)) <= ctol, "chunk (%ld bytes) restores %s on instance b", (long)n, PARAMS[cont].key);
         if (pop >= 0) CHECK(!strstr((char *)ch, PARAMS[pop].key), "popup flag not saved in the chunk");
     } else printf("warn no chunk (engine has no \"state\" param)\n");
+    chunk_bound_tests(a);
+#ifdef CHUNK_PROBE
+    chunk_tests(a, b);
+#endif
 
     program_tests(a);
     cc_tests(a);
 #ifdef SELFSET_PROBE
     selfset_tests();
+#endif
+#ifdef REV_PROBE
+    rev_tests();
+#endif
+#ifdef WRAPOPTS_PROBE
+    wrapopts_tests();
 #endif
     two_thread_tests(a);
     a->d(a, 1, 0, 0, 0, 0); b->d(b, 1, 0, 0, 0, 0);

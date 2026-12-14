@@ -3,8 +3,9 @@
   "name": "Airwindows ToVinyl4",
   "author": "mmiroshnikov",
   "repo": "mmiroshnikov/mpc-airwindows",
+  "collection": "mpc-airwindows",
   "kind": "effect",
-  "style": "utility",
+  "style": "lofi-tape",
   "tags": [
     "airwindows",
     "vinyl",

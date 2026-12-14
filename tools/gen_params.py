@@ -201,6 +201,11 @@ num("master_pan", "MASTER PAN", 0, lo=-100, hi=100)
 # prev/next pair is the MATRIX page's DST stepper: a momentary nudge of the
 # destination list by index, wrapping both ways.  The wrapper never sends a step_of key to
 # the DSP (tools/gen_vst.py), so these add no engine state -- only `mono` is a real param.
+# The steppers carry "debounce_ms": 0: since the wrapper's 2026-11-29 debounce a momentary
+# param drops a second press within 250 ms, which would throttle stepping a list down to 4
+# a second -- and the shared host test presses one button twice in a row on purpose (the
+# upstream step buttons set 0 for the same reason, docs/NOTES.md).  copy/paste/init keep
+# the default: there the guard stops one tap acting twice.
 for pre, sfx in LAYERS:
     # MONO drops " (L1)": MPC draws the parameter's own name under the pill (the 1.1 note --
     # "the mono switches should just read Mono"); the layer selector says which layer.
@@ -209,9 +214,11 @@ for pre, sfx in LAYERS:
     add(pre + "paste", "PASTE" + sfx, min=0, max=1, default=0, display="int", momentary=True)
     for s in range(1, NSLOT + 1):
         add(pre + "mxd%d_prev" % s, "DST %d Prev" % s + sfx, min=0, max=1, default=0,
-            display="int", momentary=True, step_of=pre + "mxd%d" % s, step_delta=-1)
+            display="int", momentary=True, step_of=pre + "mxd%d" % s, step_delta=-1,
+            debounce_ms=0)
         add(pre + "mxd%d_next" % s, "DST %d Next" % s + sfx, min=0, max=1, default=0,
-            display="int", momentary=True, step_of=pre + "mxd%d" % s, step_delta=1)
+            display="int", momentary=True, step_of=pre + "mxd%d" % s, step_delta=1,
+            debounce_ms=0)
 
 # --- appended after EVERYTHING else (params.lock is append-only): the FX tab's distortion
 # mix, and the LFO DELAY -- how long after a note the LFO fades in.  Their own loop, not the

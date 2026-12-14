@@ -1,0 +1,30 @@
+{
+  "_comment": "Files the catalog site copies from their releases into dl/, so the Install page can write them to a drive in the browser (tools/site_downloads.py, docs/CATALOG.md). Pinned by SHA-256: update the pin when the release changes. A file whose release is missing is skipped with a warning; a checksum mismatch fails the build.",
+  "files": [
+    {
+      "id": "pm-gen1",
+      "file": "OpenMPC-Plugin-Manager-2.4.0-Gen1.zip",
+      "version": "2.4.0",
+      "url": "https://github.com/open-mpc/plugin-manager/releases/download/plugin-manager-g2-v2.4.0/OpenMPC-Plugin-Manager-2.4.0-Gen1.zip",
+      "sha256": "65b668f5a7f6960c011e84bb33fff7e277421a445cca3165400c23e44dd54452"
+    },
+    {
+      "id": "pm-gen2",
+      "file": "OpenMPC-Plugin-Manager-2.4.0-Gen2.zip",
+      "version": "2.4.0",
+      "url": "https://github.com/open-mpc/plugin-manager/releases/download/plugin-manager-g2-v2.4.0/OpenMPC-Plugin-Manager-2.4.0-Gen2.zip",
+      "sha256": "a325d8124d113d852eab8c340409b824929b4eb7b72463828be49f25aba2ce86"
+    },
+    {
+      "id": "pm-sdk",
+      "file": "Plugin-Manager-G2-2.4.0-mpc-sdk.zip",
+      "version": "2.4.0",
+      "url": "https://github.com/open-mpc/plugin-manager/releases/download/plugin-manager-g2-v2.4.0/Plugin-Manager-G2-2.4.0-mpc-sdk.zip",
+      "sha256": "17b728c8e19b928e6a95f5674e67480f879d0062385ede0ee28aaaeaccf5fcdd"
+    },
+    {
+      "id": "pm-stick",
+      "pin": "tools/desktop/g2stick-pin.json"
+    }
+  ]
+}

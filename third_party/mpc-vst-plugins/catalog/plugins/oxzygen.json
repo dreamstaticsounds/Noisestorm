@@ -1,0 +1,23 @@
+{
+  "id": "oxzygen",
+  "name": "OxZygen",
+  "author": "3dthc",
+  "repo": "3dthc/OxZygen",
+  "kind": "instrument",
+  "style": "sampler-rompler",
+  "tags": [
+    "choir",
+    "vocal",
+    "cinematic",
+    "ambient",
+    "dark",
+    "winds",
+    "strings",
+    "arpeggiator"
+  ],
+  "license": "MIT",
+  "summary": "A dark, cinematic instrument: choirs, winds, brass, strings, bells, keys, pads, world instruments and textures from CC0 recordings, in two layered slots with filter, lo-fi, delay, reverb, a tempo-synced sequencer and pad pressure. 400 presets in 15 banks; a glowing metal-chamber screen in nine themes. Also VST3 (Mac/Windows) and AU.",
+  "asset_pattern": "OxZygen-*-mpc-armv7.zip",
+  "screenshot": "https://raw.githubusercontent.com/3dthc/OxZygen/18cbcca4548e43251ea31373b3eefabb50aab2ee/docs/img/player.png",
+  "tip": "https://ko-fi.com/3dthc"
+}

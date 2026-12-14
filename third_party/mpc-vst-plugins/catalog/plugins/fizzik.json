@@ -4,13 +4,9 @@
   "author": "saustin2010",
   "repo": "saustin2010/mpc-vst-fizzik",
   "kind": "instrument",
-  "style": "synth",
-  "tags": [
-    "physical-modelling",
-    "resonator",
-    "percussion"
-  ],
+  "style": "physical-modeling",
+  "tags": ["resonator", "percussion"],
   "license": "MIT",
   "summary": "Physical modelling: an exciter and two coupled resonators (string, beam, plate, membrane).",
-  "screenshot": "https://raw.githubusercontent.com/saustin2010/mpc-vst-fizzik/v1.0.0/screenshots/page_0.png"
+  "screenshot": "https://raw.githubusercontent.com/saustin2010/mpc-vst-fizzik/v1.0.2/screenshots/page_0.png"
 }

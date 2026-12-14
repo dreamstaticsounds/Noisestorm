@@ -1,0 +1,19 @@
+{
+  "id": "groove-dice",
+  "name": "Groove Dice",
+  "author": "kim",
+  "repo": "Sunghyun23/kimswork",
+  "kind": "instrument",
+  "license": "MIT",
+  "summary": "Neo-soul/hip-hop drums with one-bar grooves, six fill/roll pads, original sounds and expansion packs. UI/pad policy checked on MPC XL OS3.10.1.12; other models untested for this release. Requires OS3.10.1+.",
+  "style": "drum-machine",
+  "tags": [
+    "drums",
+    "groove",
+    "sampler"
+  ],
+  "min_os": "3.10.1",
+  "homepage": "https://kimswork.app/plugins/groove-dice/",
+  "screenshot": "https://raw.githubusercontent.com/Sunghyun23/kimswork/groove-dice/v1.11.0/mpc-software/plugins/public/GrooveDice/design/device-1.9.0/public-main.png",
+  "asset_pattern": "groove-dice-*-mpc-armv7.zip"
+}

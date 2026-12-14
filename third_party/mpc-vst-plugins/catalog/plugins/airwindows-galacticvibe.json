@@ -3,14 +3,10 @@
   "name": "Airwindows GalacticVibe",
   "author": "mmiroshnikov",
   "repo": "mmiroshnikov/mpc-airwindows",
+  "collection": "mpc-airwindows",
   "kind": "effect",
-  "style": "chorus",
-  "tags": [
-    "airwindows",
-    "vibrato",
-    "modulation",
-    "chorus"
-  ],
+  "style": "modulation",
+  "tags": ["airwindows", "vibrato", "chorus"],
   "license": "MIT",
   "summary": "The pitch-wobble vibrato stage of the Galactic reverbs on its own.",
   "screenshot": "https://raw.githubusercontent.com/mmiroshnikov/mpc-airwindows/main/docs/screenshots/GalacticVibe.jpg",

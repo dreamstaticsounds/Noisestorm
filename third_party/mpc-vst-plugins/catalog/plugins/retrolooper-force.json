@@ -1,0 +1,18 @@
+{
+  "id": "retrolooper-force",
+  "name": "Retrolooper One (Force)",
+  "kind": "effect",
+  "tier": "experimental",
+  "summary": "Stereo Audio looper for Akai Force. On MPC OS 3.10.1, copy the Gen1 build into VST2 Plugins. 0.3.0 keeps plugin id RlF1. Native Controls remain pinned to Force 3.10.",
+  "tags": [
+    "looper",
+    "overdub",
+    "utility"
+  ],
+  "author": "Retroloop USA / IAMTHEBAND LLC",
+  "repo": "asearan/Retrolooper-One-MPC-Force",
+  "license": "GPL-3.0-only",
+  "style": "glitch-performance",
+  "screenshot": "https://raw.githubusercontent.com/asearan/Retrolooper-One-MPC-Force/force-v0.2.10/docs/images/retrolooper-force-thumbnail.jpg",
+  "asset_pattern": "RetroLooper-One-Force-[0-9]*-mpc-armv7.zip"
+}
