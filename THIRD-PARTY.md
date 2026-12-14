@@ -21,8 +21,10 @@ license requires.
 | `src/uapi/drm/drm_mode.h` | Linux DRM UAPI headers | Permissive (MIT-style) — © 2007 Dave Airlie, © 2007 Jakob Bornecrantz, © 2007-2008 Red Hat, Tungsten Graphics, Intel |
 | `src/uapi/drm/drm_fourcc.h` | Linux DRM UAPI headers | Permissive (MIT-style) — © 2011 Intel Corporation |
 
-The full text of each MIT-style license travels with its own directory:
-`vendor/mpc-plugin-builder-sdk/LICENSE` and `third_party/mpc-vst-plugins/LICENSE`.
+The full text of each MIT-style license ships in this folder as
+`LICENSE.mpc-plugin-builder-sdk` and `LICENSE.mpc-vst-plugins`, and lives beside its own
+source in the repository (`vendor/mpc-plugin-builder-sdk/LICENSE`,
+`third_party/mpc-vst-plugins/LICENSE`).
 
 Noisestorm contains **no Steinberg VST SDK code** ("VST" is a trademark of Steinberg
 Media Technologies GmbH).

@@ -49,6 +49,9 @@ cp "$here/LICENSE" "$DEPLOY/LICENSE"
 # third-party notice: names every non-Noisestorm component and its licence, so each
 # package carries the attributions the MIT components require.
 cp "$here/THIRD-PARTY.md" "$DEPLOY/THIRD-PARTY.md"
+# ... and the MIT permission text itself, which MIT requires to accompany every copy.
+cp "$SDK/LICENSE" "$DEPLOY/LICENSE.mpc-plugin-builder-sdk"
+cp "$here/third_party/mpc-vst-plugins/LICENSE" "$DEPLOY/LICENSE.mpc-vst-plugins"
 
 # the gate: host_sim must PASS before anything goes near a device
 "$SDK/.sdk-tools/host_sim" "$PROJ/build/native/$SLUG.so" test

@@ -168,4 +168,5 @@ Components that are not Noisestorm's own code keep their own licenses:
 compiled plugin or lives only in the source tree.
 
 Every release package carries copies of `LICENSE` and `THIRD-PARTY.md` next to
-`plugin.json`.
+`plugin.json`, together with the full MIT permission text of each bundled component
+(`LICENSE.mpc-plugin-builder-sdk`, `LICENSE.mpc-vst-plugins`).
