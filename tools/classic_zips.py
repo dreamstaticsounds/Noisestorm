@@ -48,11 +48,12 @@ PROJ = os.path.join(ROOT, "sdk", "plugins", "Noisestorm")
 RELEASE = os.path.join(ROOT, "third_party", "mpc-vst-plugins", "tools", "release.py")
 DIST = os.path.join(PROJ, "dist")
 
-ABOUT = ("Noisestorm: a 3-layer noise instrument for MPC OS. Drop raw files into its noisetables "
-         "folder and play them as scrolling noise tables, with a per-side noiseshaper and "
-         "noisestretcher, three envelopes, a twin filter, a matrix, four LFOs and the Synthdrums "
-         "FX chain. The X/Y pad page uses the Pseudo X/Y pad for akai mpc community plugins, "
-         "by L'Cronx (https://github.com/sunskiefer/Pseudo-X-Y-pad).")
+ABOUT = ("A 3-layer noisetable synthesizer for MPC OS. Drop raw files into its noisetables "
+         "folder and play them as scrolling noisetables with per-side shaping and stretching, "
+         "3 envelopes, 2 filters, an 8-slot matrix, 4 LFOs, and 8 effects (distortion, "
+         "bitcrush, ring mod, pitch, comb, freq, stereo delay with R/L split, and a stereo "
+         "widener) per layer. The X/Y pad page uses the Pseudo X/Y pad for akai mpc community "
+         "plugins, by L'Cronx (https://github.com/sunskiefer/Pseudo-X-Y-pad).")
 
 # <arch suffix in the zip> : <.so inside the deployed folder's VST/>
 TARGETS = [("armv7", "noisestorm-arm32.so"), ("aarch64", "noisestorm-arm64.so")]
